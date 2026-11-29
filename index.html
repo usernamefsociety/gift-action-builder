@@ -6307,6 +6307,26 @@ const GIFT_PRICES={"Rose":1,"You're awesome":1,"TikTok":1,"Ice Cream Cone":1,"GG
 Object.assign(GIFT_PRICES,{"Give with Love":100,"Good Afternoon":399,"Good Evening":399,"Good Morning":399,"Good Night":399,"Hands of Hope":200,"Happy Friday":399,"Happy Weekend":599,"House Banners Gryffindor":200,"House Banners Hufflepuff":200,"House Banners Ravenclaw":200,"House Banners Slytherin":200,"House Scarves Gryffindor":200,"House Scarves Hufflepuff":200,"House Scarves Ravenclaw":200,"House Scarves Slytherin":200,"Level Up Arcade":10,"Light Show":4000,"Packed with Care":400,"Snitch Chase":1000,"Sorting Hat":10,"Sweet Giving":200,"TGIF":1,"Tour Invitation":400,"Bravo":15});
 function giftPrice(name){if(['Лайки','Подписка','Комментарий'].includes(name))return 0;if(Object.prototype.hasOwnProperty.call(GIFT_PRICES,name))return GIFT_PRICES[name];const g=CATALOG.find(x=>x.name===name&&x.diamondCount!=null);return g?Number(g.diamondCount):null}
 function giftById(id){const trigger=systemTriggerById(id);return trigger?{name:trigger.name,src:systemTriggerIcon(trigger.type,trigger.defaultValue),system:true,type:trigger.type}:CATALOG[id]}
+function pickerGiftEntries(){
+ // The master CATALOG must retain its legacy indexes because saved actions and
+ // randomizer settings store giftIndex. Filter only the picker lists, never CATALOG.
+ if(!PERSONAL_GIFT_CATALOG.length)return CATALOG.map((g,i)=>({id:i,g}));
+ const byId=new Map(CATALOG.filter(g=>g.giftId).map((g,i)=>[String(g.giftId),CATALOG.indexOf(g)]));
+ const byName=new Map();
+ CATALOG.forEach((g,i)=>{const key=String(g.name||'').trim().toLocaleLowerCase();if(!byName.has(key))byName.set(key,[]);byName.get(key).push(i)});
+ const used=new Set(),entries=[];
+ for(const gift of PERSONAL_GIFT_CATALOG){
+  let index=gift.giftId?byId.get(String(gift.giftId)):undefined;
+  if(index===undefined||used.has(index)){
+   const candidates=byName.get(String(gift.name||'').trim().toLocaleLowerCase())||[];
+   index=candidates.find(i=>!used.has(i));
+  }
+  if(index===undefined||used.has(index))continue;
+  used.add(index);entries.push({id:index,g:CATALOG[index]});
+ }
+ return entries;
+}
+
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2200)}
 function render(){
@@ -6582,7 +6602,7 @@ $('closeRandomizerGiftDialog').onclick=()=>$('randomizerGiftDialog').close();
 function drawRandomizerGiftCatalog(){
  const q=$('randomizerGiftSearch').value.trim().toLocaleLowerCase();
  const system=SYSTEM_TRIGGERS.map(t=>({id:t.id,g:{name:t.name,src:systemTriggerIcon(t.type,t.defaultValue)}})).filter(x=>!q||x.g.name.toLocaleLowerCase().includes(q));
- const normal=CATALOG.map((g,i)=>({id:i,g})).filter(x=>!q||x.g.name.toLocaleLowerCase().includes(q));
+ const normal=pickerGiftEntries().filter(x=>!q||x.g.name.toLocaleLowerCase().includes(q));
  const sort=$('randomizerGiftSort').value;
  normal.sort((a,b)=>{const pa=giftPrice(a.g.name),pb=giftPrice(b.g.name);if(sort==='priceAsc')return (pa??Infinity)-(pb??Infinity)||a.g.name.localeCompare(b.g.name,'ru');if(sort==='priceDesc')return (pb??-Infinity)-(pa??-Infinity)||a.g.name.localeCompare(b.g.name,'ru');return a.g.name.localeCompare(b.g.name,'ru')});
  const all=[...system,...normal],known=all.filter(x=>giftPrice(x.g.name)!==null).length;
@@ -6943,7 +6963,7 @@ function drawCatalog(){
  const q=$('catalogSearch').value.trim().toLocaleLowerCase();
  const system=SYSTEM_TRIGGERS.map(t=>({g:{name:t.name,src:systemTriggerIcon(t.type,t.defaultValue)},i:t.id}))
   .filter(x=>!q||x.g.name.toLocaleLowerCase().includes(q));
- let normal=CATALOG.map((g,i)=>({g,i})).filter(x=>!q||x.g.name.toLocaleLowerCase().includes(q));
+ let normal=pickerGiftEntries().map(x=>({g:x.g,i:x.id})).filter(x=>!q||x.g.name.toLocaleLowerCase().includes(q));
  const sort=$('catalogSort').value;
  normal.sort((a,b)=>{
   const pa=giftPrice(a.g.name),pb=giftPrice(b.g.name);
