@@ -63,7 +63,7 @@ begin
     p_user_id,
     coalesce(nullif(g->>'giftId', ''), 'name:' || lower(coalesce(g->>'name', 'unknown'))),
     coalesce(g->>'name', ''),
-    case when coalesce(g->>'diamondCount', '') ~ '^\\d+$' then (g->>'diamondCount')::integer else null end,
+    case when coalesce(g->>'diamondCount', '') ~ '^\d+$' then (g->>'diamondCount')::integer else null end,
     nullif(g->>'imageUrl', ''),
     coalesce(g->'raw', '{}'::jsonb),
     now()
