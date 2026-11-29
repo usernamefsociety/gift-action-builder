@@ -1,0 +1,14 @@
+{
+  "name": "gift-action-builder-catalog-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "start": "node server.mjs" },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.57.0",
+    "@tokioapp/connector": "latest",
+    "cors": "^2.8.5",
+    "express": "^5.1.0"
+  }
+}
