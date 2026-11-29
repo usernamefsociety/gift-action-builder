@@ -6148,19 +6148,39 @@ function setPersonalCatalog(gifts,meta={}){
   giftId:g.gift_id==null?(g.giftId==null?null:String(g.giftId)):String(g.gift_id),
   diamondCount:g.diamond_count==null?(g.diamondCount==null?null:Number(g.diamondCount)):Number(g.diamond_count)
  })).filter(g=>g.name):[];
- // Preserve every legacy index; matching gifts enrich an existing entry, new gifts append.
+ // Keep all legacy indexes stable, but allocate a distinct CATALOG entry for
+ // every TikTok gift ID. TikTok can expose different gifts with the same name.
  CATALOG=BASE_CATALOG.map(g=>({...g}));
- const byId=new Map(CATALOG.filter(g=>g.giftId).map(g=>[String(g.giftId),g]));
- const byName=new Map(CATALOG.map(g=>[String(g.name||'').trim().toLocaleLowerCase(),g]));
+ const byId=new Map();
+ const byName=new Map();
+ const addNameIndex=(name,index)=>{
+  const key=String(name||'').trim().toLocaleLowerCase();
+  if(!byName.has(key))byName.set(key,[]);
+  if(!byName.get(key).includes(index))byName.get(key).push(index);
+ };
+ CATALOG.forEach((g,index)=>{
+  if(g.giftId!=null&&String(g.giftId))byId.set(String(g.giftId),index);
+  addNameIndex(g.name,index);
+ });
+ const claimed=new Set();
  for(const gift of PERSONAL_GIFT_CATALOG){
-  const existing=(gift.giftId&&byId.get(gift.giftId))||byName.get(gift.name.trim().toLocaleLowerCase());
-  if(existing){
+  let index=gift.giftId?byId.get(String(gift.giftId)):undefined;
+  if(index===undefined||claimed.has(index)){
+   const candidates=byName.get(gift.name.trim().toLocaleLowerCase())||[];
+   index=candidates.find(i=>!claimed.has(i));
+  }
+  if(index===undefined){
+   index=CATALOG.length;
+   CATALOG.push({name:gift.name,src:gift.src||'',giftId:gift.giftId,diamondCount:gift.diamondCount});
+   addNameIndex(gift.name,index);
+  }else{
+   const existing=CATALOG[index];
    if(gift.giftId)existing.giftId=gift.giftId;
    if(gift.diamondCount!=null)existing.diamondCount=gift.diamondCount;
    if(gift.src)existing.src=gift.src;
-  }else{
-   CATALOG.push({...gift});
   }
+  claimed.add(index);
+  if(gift.giftId)byId.set(String(gift.giftId),index);
  }
  if(typeof drawCatalog==='function'&&$('catalogGrid'))drawCatalog();
  if(typeof drawRandomizerGiftCatalog==='function'&&$('randomizerGiftGrid'))drawRandomizerGiftCatalog();
