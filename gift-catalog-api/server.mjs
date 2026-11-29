@@ -34,7 +34,7 @@ app.use(express.json({ limit: '64kb' }));
 
 const port = Number(process.env.PORT || 3000);
 const lastRequestByUser = new Map();
-const MIN_INTERVAL_MS = Number(process.env.MIN_REFRESH_INTERVAL_MS || 60_000);
+const MIN_REFRESH_INTERVAL_MS = Number(process.env.MIN_REFRESH_INTERVAL_MS || 60_000);
 
 function normalizeUsername(value) {
   return String(value || '').trim().replace(/^@/, '');
