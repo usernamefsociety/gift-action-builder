@@ -7349,10 +7349,12 @@ async function randomizerOverlayMode(){
  let queueWorkerRunning=false,tikfinitySocket=null,tikfinityReconnectTimer=null,tikfinityStopped=false;
  const seenComboIds=new Set();
  function normalizeGiftName(value){return String(value||'').trim().toLocaleLowerCase().replace(/\s+/g,' ')}
- function selectedTriggerGiftName(){
+ function selectedTriggerGift(){
   const cfg=latestData?.config||{},rand=cfg.randomizer||{},cardCfg={...DEFAULT_RANDOMIZER_CARD,...(rand.cardSettings||{})};
-  const gift=giftById(Number(cardCfg.giftIndex));
-  return normalizeGiftName(gift?.name);
+  return giftById(Number(cardCfg.giftIndex))||null;
+ }
+ function selectedTriggerGiftName(){
+  return normalizeGiftName(selectedTriggerGift()?.name);
  }
  function chooseWeightedWinner(){
   const cfg=latestData?.config||{},rand=cfg.randomizer||{},allActions=cfg.actions||[],items=rand.items||[];
@@ -7393,9 +7395,15 @@ async function randomizerOverlayMode(){
   if(message?.event!=='gift'){debugWrite('Событие: '+String(message?.event||'неизвестно'));return;}
   const data=message.data||message.payload||{};
   const incomingName=normalizeGiftName(data.giftName||data.gift?.name||data.name);
-  const triggerName=selectedTriggerGiftName();
-  debugWrite('Подарок: '+(incomingName||'имя не найдено')+'; выбран: '+(triggerName||'не выбран'));
-  if(!triggerName||!incomingName||incomingName!==triggerName){debugWrite('Подарок не совпал — пропуск');return;}
+  const incomingId=String(data.giftId??data.gift?.id??data.gift?.giftId??'').trim();
+  const triggerGift=selectedTriggerGift();
+  const triggerName=normalizeGiftName(triggerGift?.name);
+  const triggerId=String(triggerGift?.giftId??triggerGift?.gift_id??'').trim();
+  const matched=incomingId&&triggerId
+   ? incomingId===triggerId
+   : !!incomingName&&!!triggerName&&incomingName===triggerName;
+  debugWrite('Подарок: '+(incomingName||'имя не найдено')+' [ID '+(incomingId||'нет')+']; выбран: '+(triggerName||'не выбран')+' [ID '+(triggerId||'нет')+']');
+  if(!triggerGift||!matched){debugWrite('Подарок не совпал — пропуск');return;}
   // Streak updates are cumulative. Wait for the final update and enqueue one spin per gift.
   if(data.repeatEnd===false)return;
   const comboId=data.groupId??data.comboId??data.streakId;
@@ -7539,7 +7547,8 @@ async function overlayMode(){
    }
    const data=message.data||message.payload||{};
    const incomingName=normalizeGiftName(data.giftName||data.gift?.name||data.name);
-   if(!incomingName){debugWrite('Подарок получен, но имя не найдено в событии');return;}
+   const incomingId=String(data.giftId??data.gift?.id??data.gift?.giftId??'').trim();
+   if(!incomingId&&!incomingName){debugWrite('Подарок получен, но ID и имя не найдены в событии');return;}
    // For streakable gifts, act only on the final cumulative update.
    if(data.repeatEnd===false)return;
    const comboId=data.groupId??data.comboId??data.streakId;
@@ -7552,9 +7561,12 @@ async function overlayMode(){
    const matching=(active()?.actions||[]).filter(a=>{
      if(a.hidden)return false;
      const gift=giftById(a.giftIndex);
-     return gift&&normalizeGiftName(gift.name)===incomingName;
+     if(!gift)return false;
+     const catalogId=String(gift.giftId??gift.gift_id??'').trim();
+     if(incomingId&&catalogId)return incomingId===catalogId;
+     return !!incomingName&&normalizeGiftName(gift.name)===incomingName;
    });
-   debugWrite('Подарок: '+incomingName+' · совпадений: '+matching.length);
+   debugWrite('Подарок: '+(incomingName||'без имени')+' [ID '+(incomingId||'нет')+'] · совпадений: '+matching.length);
    if(!matching.length)return;
    matching.forEach(action=>{
      const tile=[...document.querySelectorAll('#liveTicker .tile[data-action-id]')].find(x=>x.dataset.actionId===action.id);
