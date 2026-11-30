@@ -7423,16 +7423,23 @@ async function randomizerOverlayMode(){
    : !!incomingName&&!!triggerName&&incomingName===triggerName;
   debugWrite('Подарок получен: '+(incomingName||'имя не найдено')+' [ID '+(incomingId||'нет')+']', {giftName:data.giftName??data.gift?.name??data.name??null,giftId:data.giftId??data.gift?.id??data.gift?.giftId??null,repeatCount:data.repeatCount??data.count??null,repeatEnd:data.repeatEnd??null,groupId:data.groupId??data.comboId??data.streakId??null,user:data.user?.uniqueId??data.uniqueId??data.userId??null,triggerName:triggerGift?.name??null,triggerId:triggerGift?.giftId??triggerGift?.gift_id??null,matched});
   if(!triggerGift||!matched){debugWrite('Подарок не совпал — пропуск', {reason:!triggerGift?'trigger_gift_missing':'gift_id_or_name_mismatch',incomingId,triggerId,incomingName,triggerName});return;}
-  // groupId "0" is TikFinity's marker for a non-combo gift (e.g. FEST Explorer).
-  // Only wait for repeatEnd on a real combo/streak; standalone gifts may report false.
+  // TikFinity: groupId "0" (or an empty/missing group ID) means a standalone gift.
+  // A real combo is processed only after its final update; interim updates are ignored.
   const comboId=data.groupId??data.comboId??data.streakId;
-  const hasComboId=comboId!==undefined&&comboId!==null&&String(comboId).trim()!==''&&String(comboId)!=='0';
-  if(data.repeatEnd===false&&hasComboId){debugWrite('Ожидание завершения серии подарков', {repeatCount:data.repeatCount??null,repeatEnd:data.repeatEnd,groupId:comboId});return;}
+  const comboIdText=comboId===undefined||comboId===null?'':String(comboId).trim();
+  const hasComboId=comboIdText!==''&&comboIdText!=='0';
+  if(hasComboId&&data.repeatEnd===false){
+   debugWrite('Ожидание завершения серии подарков', {repeatCount:data.repeatCount??data.count??null,repeatEnd:data.repeatEnd,groupId:comboIdText});
+   return;
+  }
   if(hasComboId){
-   const key=String(data.user?.uniqueId||data.uniqueId||data.userId||'')+'|'+String(data.giftId??'')+'|'+String(comboId);
+   const userId=String(data.user?.uniqueId??data.uniqueId??data.userId??data.user?.id??'').trim();
+   const giftKey=incomingId||incomingName;
+   const key=[userId,giftKey,comboIdText].join('|');
    if(seenComboIds.has(key)){debugWrite('Повторное событие комбо пропущено', {key});return;}
    seenComboIds.add(key);
-   if(seenComboIds.size>1000)seenComboIds.clear();
+   // Keep a bounded FIFO cache without clearing recent IDs wholesale.
+   if(seenComboIds.size>5000)seenComboIds.delete(seenComboIds.values().next().value);
   }
   const count=Number(data.repeatCount??data.count??1);
   debugWrite('Совпадение подтверждено — запускаю рандомайзер', {runs:Number.isFinite(count)&&count>0?count:1});
@@ -7549,14 +7556,27 @@ async function overlayMode(){
      return `<button type="button" data-test-action="${esc(a.id)}" data-test-name="${esc(g?.name||'Подарок')}">Тест: ${esc(g?.name||'Подарок')}</button>`;
    }).join('');
  }
- function pulseTile(tile){
+ function pulseTile(tile,count=1){
    if(!tile||!tile.isConnected)return;
-   tile.classList.remove('gift-trigger-pulse');
-   // Force a restart when several matching gifts arrive close together.
-   void tile.offsetWidth;
-   tile.classList.add('gift-trigger-pulse');
-   clearTimeout(tile._giftPulseTimer);
-   tile._giftPulseTimer=setTimeout(()=>tile.classList.remove('gift-trigger-pulse'),1050);
+   // Queue every gift run, like the randomizer queue: rapid events never cancel
+   // an animation that is already playing.
+   const runs=Math.max(1,Math.min(500,Math.floor(Number(count)||1)));
+   tile._giftPulseQueue=(tile._giftPulseQueue||0)+runs;
+   if(tile._giftPulseRunning)return;
+   const playNext=()=>{
+     if(!tile.isConnected){tile._giftPulseQueue=0;tile._giftPulseRunning=false;return;}
+     if(!(tile._giftPulseQueue>0)){tile._giftPulseRunning=false;return;}
+     tile._giftPulseQueue--;
+     tile.classList.remove('gift-trigger-pulse');
+     void tile.offsetWidth;
+     tile.classList.add('gift-trigger-pulse');
+     tile._giftPulseTimer=setTimeout(()=>{
+       tile.classList.remove('gift-trigger-pulse');
+       tile._giftPulseTimer=setTimeout(playNext,80);
+     },1050);
+   };
+   tile._giftPulseRunning=true;
+   playNext();
  }
  function normalizeGiftName(name){return String(name||'').trim().replace(/\s+/g,' ').toLocaleLowerCase();}
  function handleTikFinityMessage(raw){
@@ -7571,15 +7591,22 @@ async function overlayMode(){
    const incomingName=normalizeGiftName(data.giftName||data.gift?.name||data.name);
    const incomingId=String(data.giftId??data.gift?.id??data.gift?.giftId??'').trim();
    if(!incomingId&&!incomingName){debugWrite('Подарок получен, но ID и имя не найдены в событии');return;}
-   // groupId "0" marks a standalone gift; do not wait for a combo-final update.
+   // groupId "0" (or an empty/missing ID) marks a standalone gift.
+   // Only real combos wait for repeatEnd; process each completed combo once.
    const comboId=data.groupId??data.comboId??data.streakId;
-   const hasComboId=comboId!==undefined&&comboId!==null&&String(comboId).trim()!==''&&String(comboId)!=='0';
-   if(data.repeatEnd===false&&hasComboId){debugWrite('Ожидание завершения серии подарков', {repeatCount:data.repeatCount??null,repeatEnd:data.repeatEnd,groupId:comboId});return;}
+   const comboIdText=comboId===undefined||comboId===null?'':String(comboId).trim();
+   const hasComboId=comboIdText!==''&&comboIdText!=='0';
+   if(hasComboId&&data.repeatEnd===false){
+     debugWrite('Ожидание завершения серии подарков', {repeatCount:data.repeatCount??data.count??null,repeatEnd:data.repeatEnd,groupId:comboIdText});
+     return;
+   }
    if(hasComboId){
-     const key=String(data.user?.uniqueId||data.uniqueId||data.userId||'')+'|'+String(data.giftId??'')+'|'+String(comboId);
+     const userId=String(data.user?.uniqueId??data.uniqueId??data.userId??data.user?.id??'').trim();
+     const giftKey=incomingId||incomingName;
+     const key=[userId,giftKey,comboIdText].join('|');
      if(seenComboIds.has(key)){debugWrite('Повторное событие комбо пропущено', {key});return;}
      seenComboIds.add(key);
-     if(seenComboIds.size>1000)seenComboIds.clear();
+     if(seenComboIds.size>5000)seenComboIds.delete(seenComboIds.values().next().value);
    }
    const matching=(active()?.actions||[]).filter(a=>{
      if(a.hidden)return false;
@@ -7591,9 +7618,12 @@ async function overlayMode(){
    });
    debugWrite('Подарок: '+(incomingName||'без имени')+' [ID '+(incomingId||'нет')+'] · совпадений: '+matching.length);
    if(!matching.length)return;
+   const repeatCount=Number(data.repeatCount??data.count??1);
+   const runs=Number.isFinite(repeatCount)&&repeatCount>0?Math.min(500,Math.floor(repeatCount)):1;
+   debugWrite('Запускаю анимацию карточек', {cards:matching.length,runs});
    matching.forEach(action=>{
      const tile=[...document.querySelectorAll('#liveTicker .tile[data-action-id]')].find(x=>x.dataset.actionId===action.id);
-     if(tile)pulseTile(tile);
+     if(tile)pulseTile(tile,runs);
    });
  }
  function connectTikFinity(){
