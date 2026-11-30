@@ -7423,10 +7423,12 @@ async function randomizerOverlayMode(){
    : !!incomingName&&!!triggerName&&incomingName===triggerName;
   debugWrite('Подарок получен: '+(incomingName||'имя не найдено')+' [ID '+(incomingId||'нет')+']', {giftName:data.giftName??data.gift?.name??data.name??null,giftId:data.giftId??data.gift?.id??data.gift?.giftId??null,repeatCount:data.repeatCount??data.count??null,repeatEnd:data.repeatEnd??null,groupId:data.groupId??data.comboId??data.streakId??null,user:data.user?.uniqueId??data.uniqueId??data.userId??null,triggerName:triggerGift?.name??null,triggerId:triggerGift?.giftId??triggerGift?.gift_id??null,matched});
   if(!triggerGift||!matched){debugWrite('Подарок не совпал — пропуск', {reason:!triggerGift?'trigger_gift_missing':'gift_id_or_name_mismatch',incomingId,triggerId,incomingName,triggerName});return;}
-  // Streak updates are cumulative. Wait for the final update and enqueue one spin per gift.
-  if(data.repeatEnd===false){debugWrite('Ожидание завершения серии подарков', {repeatCount:data.repeatCount??null,repeatEnd:data.repeatEnd,groupId:data.groupId??data.comboId??data.streakId??null});return;}
+  // groupId "0" is TikFinity's marker for a non-combo gift (e.g. FEST Explorer).
+  // Only wait for repeatEnd on a real combo/streak; standalone gifts may report false.
   const comboId=data.groupId??data.comboId??data.streakId;
-  if(comboId!==undefined&&comboId!==null&&String(comboId)!==''){
+  const hasComboId=comboId!==undefined&&comboId!==null&&String(comboId).trim()!==''&&String(comboId)!=='0';
+  if(data.repeatEnd===false&&hasComboId){debugWrite('Ожидание завершения серии подарков', {repeatCount:data.repeatCount??null,repeatEnd:data.repeatEnd,groupId:comboId});return;}
+  if(hasComboId){
    const key=String(data.user?.uniqueId||data.uniqueId||data.userId||'')+'|'+String(data.giftId??'')+'|'+String(comboId);
    if(seenComboIds.has(key)){debugWrite('Повторное событие комбо пропущено', {key});return;}
    seenComboIds.add(key);
@@ -7569,10 +7571,11 @@ async function overlayMode(){
    const incomingName=normalizeGiftName(data.giftName||data.gift?.name||data.name);
    const incomingId=String(data.giftId??data.gift?.id??data.gift?.giftId??'').trim();
    if(!incomingId&&!incomingName){debugWrite('Подарок получен, но ID и имя не найдены в событии');return;}
-   // For streakable gifts, act only on the final cumulative update.
-   if(data.repeatEnd===false){debugWrite('Ожидание завершения серии подарков', {repeatCount:data.repeatCount??null,repeatEnd:data.repeatEnd,groupId:data.groupId??data.comboId??data.streakId??null});return;}
+   // groupId "0" marks a standalone gift; do not wait for a combo-final update.
    const comboId=data.groupId??data.comboId??data.streakId;
-   if(comboId!==undefined&&comboId!==null&&String(comboId)!==''){
+   const hasComboId=comboId!==undefined&&comboId!==null&&String(comboId).trim()!==''&&String(comboId)!=='0';
+   if(data.repeatEnd===false&&hasComboId){debugWrite('Ожидание завершения серии подарков', {repeatCount:data.repeatCount??null,repeatEnd:data.repeatEnd,groupId:comboId});return;}
+   if(hasComboId){
      const key=String(data.user?.uniqueId||data.uniqueId||data.userId||'')+'|'+String(data.giftId??'')+'|'+String(comboId);
      if(seenComboIds.has(key)){debugWrite('Повторное событие комбо пропущено', {key});return;}
      seenComboIds.add(key);
