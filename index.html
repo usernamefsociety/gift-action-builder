@@ -7200,13 +7200,32 @@ async function randomizerOverlayMode(){
  const publicId=new URLSearchParams(location.search).get('randomizer');
  const debugMode=new URLSearchParams(location.search).get('debug')==='1';
  let debugPanel=null,debugStatus=null,debugLog=null;
- function debugWrite(message){if(!debugMode||!debugLog)return;const line=document.createElement('div');line.textContent=new Date().toLocaleTimeString()+' — '+message;debugLog.prepend(line);while(debugLog.children.length>8)debugLog.lastChild.remove();}
+ const debugHistory=[];
+ function debugWrite(message,details=null){
+  if(!debugMode)return;
+  const entry={time:new Date().toISOString(),message:String(message),details:details??null};
+  debugHistory.push(entry);if(debugHistory.length>500)debugHistory.shift();
+  if(!debugLog)return;
+  const line=document.createElement('div');line.style.cssText='padding:5px 0;border-bottom:1px solid #ffffff20;white-space:pre-wrap;overflow-wrap:anywhere';
+  line.textContent=new Date(entry.time).toLocaleTimeString()+' — '+entry.message+(entry.details?'\n'+JSON.stringify(entry.details):'');
+  debugLog.append(line);debugLog.scrollTop=debugLog.scrollHeight;
+  while(debugLog.children.length>500)debugLog.firstChild.remove();
+ }
  function debugSetStatus(message,ok=false){if(!debugMode||!debugStatus)return;debugStatus.textContent=message;debugStatus.style.color=ok?'#8ee6a1':'#ffcf78';}
  if(debugMode){
   debugPanel=document.createElement('div');
-  debugPanel.style.cssText='position:fixed;z-index:999999;left:12px;top:12px;width:min(360px,calc(100vw - 24px));padding:12px;background:rgba(15,18,24,.94);color:#fff;border:1px solid #687080;border-radius:10px;font:12px/1.4 Arial,sans-serif;box-shadow:0 4px 20px #0008;';
-  debugPanel.innerHTML='<div style="font-weight:700;font-size:14px;margin-bottom:6px">Диагностика TikFinity / Randomizer</div><div id="randDebugStatus">Подключение…</div><div style="display:flex;gap:6px;margin:9px 0;flex-wrap:wrap"><button data-test="1">Тест ×1</button><button data-test="5">Тест ×5</button><button data-test="10">Тест ×10</button></div><div id="randDebugLog" style="max-height:130px;overflow:auto;opacity:.9"></div><div style="margin-top:7px;opacity:.65">Панель видна только при параметре &debug=1</div>';
+  debugPanel.style.cssText='position:fixed;z-index:999999;left:12px;top:12px;width:min(440px,calc(100vw - 24px));max-height:80vh;display:flex;flex-direction:column;padding:12px;background:rgba(15,18,24,.97);color:#fff;border:1px solid #687080;border-radius:10px;font:12px/1.4 Arial,sans-serif;box-shadow:0 4px 20px #0008;';
+  debugPanel.innerHTML='<div style="font-weight:700;font-size:14px;margin-bottom:6px">Диагностика TikFinity / Randomizer</div><div id="randDebugStatus">Подключение…</div><div style="display:flex;gap:6px;margin:9px 0;flex-wrap:wrap"><button data-test="1">Тест ×1</button><button data-test="5">Тест ×5</button><button data-test="10">Тест ×10</button><button id="randDebugExport">Скачать журнал</button><button id="randDebugClear">Очистить</button></div><div style="font-size:11px;opacity:.75;margin-bottom:5px">История: <span id="randDebugCount">0</span>/500 событий</div><div id="randDebugLog" style="min-height:80px;max-height:52vh;overflow:auto;opacity:.95;padding-right:4px"></div><div style="margin-top:7px;opacity:.65">Журнал хранится в памяти этой вкладки до её закрытия. Для просмотра используйте прокрутку или скачайте TXT/JSON.</div>';
   document.body.append(debugPanel);debugStatus=debugPanel.querySelector('#randDebugStatus');debugLog=debugPanel.querySelector('#randDebugLog');
+  const countNode=debugPanel.querySelector('#randDebugCount');
+  const originalDebugWrite=debugWrite;
+  debugPanel.querySelector('#randDebugExport').addEventListener('click',()=>{
+   const text=debugHistory.map(e=>`[${e.time}] ${e.message}${e.details?'\n'+JSON.stringify(e.details,null,2):''}`).join('\n\n');
+   const blob=new Blob([text+'\n\n--- JSON ---\n'+JSON.stringify(debugHistory,null,2)],{type:'text/plain;charset=utf-8'});
+   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='randomizer-debug-'+new Date().toISOString().replace(/[:.]/g,'-')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  debugPanel.querySelector('#randDebugClear').addEventListener('click',()=>{debugHistory.length=0;debugLog.replaceChildren();countNode.textContent='0';});
+  const observer=new MutationObserver(()=>{countNode.textContent=String(debugHistory.length);});observer.observe(debugLog,{childList:true});
  }
 
  let spinAudio=null,winnerAudio=null,overlaySoundVolume=1;
@@ -7402,18 +7421,19 @@ async function randomizerOverlayMode(){
   const matched=incomingId&&triggerId
    ? incomingId===triggerId
    : !!incomingName&&!!triggerName&&incomingName===triggerName;
-  debugWrite('Подарок: '+(incomingName||'имя не найдено')+' [ID '+(incomingId||'нет')+']; выбран: '+(triggerName||'не выбран')+' [ID '+(triggerId||'нет')+']');
-  if(!triggerGift||!matched){debugWrite('Подарок не совпал — пропуск');return;}
+  debugWrite('Подарок получен: '+(incomingName||'имя не найдено')+' [ID '+(incomingId||'нет')+']', {giftName:data.giftName??data.gift?.name??data.name??null,giftId:data.giftId??data.gift?.id??data.gift?.giftId??null,repeatCount:data.repeatCount??data.count??null,repeatEnd:data.repeatEnd??null,groupId:data.groupId??data.comboId??data.streakId??null,user:data.user?.uniqueId??data.uniqueId??data.userId??null,triggerName:triggerGift?.name??null,triggerId:triggerGift?.giftId??triggerGift?.gift_id??null,matched});
+  if(!triggerGift||!matched){debugWrite('Подарок не совпал — пропуск', {reason:!triggerGift?'trigger_gift_missing':'gift_id_or_name_mismatch',incomingId,triggerId,incomingName,triggerName});return;}
   // Streak updates are cumulative. Wait for the final update and enqueue one spin per gift.
-  if(data.repeatEnd===false)return;
+  if(data.repeatEnd===false){debugWrite('Ожидание завершения серии подарков', {repeatCount:data.repeatCount??null,repeatEnd:data.repeatEnd,groupId:data.groupId??data.comboId??data.streakId??null});return;}
   const comboId=data.groupId??data.comboId??data.streakId;
   if(comboId!==undefined&&comboId!==null&&String(comboId)!==''){
    const key=String(data.user?.uniqueId||data.uniqueId||data.userId||'')+'|'+String(data.giftId??'')+'|'+String(comboId);
-   if(seenComboIds.has(key))return;
+   if(seenComboIds.has(key)){debugWrite('Повторное событие комбо пропущено', {key});return;}
    seenComboIds.add(key);
    if(seenComboIds.size>1000)seenComboIds.clear();
   }
   const count=Number(data.repeatCount??data.count??1);
+  debugWrite('Совпадение подтверждено — запускаю рандомайзер', {runs:Number.isFinite(count)&&count>0?count:1});
   enqueueGiftRuns(Number.isFinite(count)&&count>0?count:1);
  }
  function connectTikFinity(){
@@ -7550,11 +7570,11 @@ async function overlayMode(){
    const incomingId=String(data.giftId??data.gift?.id??data.gift?.giftId??'').trim();
    if(!incomingId&&!incomingName){debugWrite('Подарок получен, но ID и имя не найдены в событии');return;}
    // For streakable gifts, act only on the final cumulative update.
-   if(data.repeatEnd===false)return;
+   if(data.repeatEnd===false){debugWrite('Ожидание завершения серии подарков', {repeatCount:data.repeatCount??null,repeatEnd:data.repeatEnd,groupId:data.groupId??data.comboId??data.streakId??null});return;}
    const comboId=data.groupId??data.comboId??data.streakId;
    if(comboId!==undefined&&comboId!==null&&String(comboId)!==''){
      const key=String(data.user?.uniqueId||data.uniqueId||data.userId||'')+'|'+String(data.giftId??'')+'|'+String(comboId);
-     if(seenComboIds.has(key))return;
+     if(seenComboIds.has(key)){debugWrite('Повторное событие комбо пропущено', {key});return;}
      seenComboIds.add(key);
      if(seenComboIds.size>1000)seenComboIds.clear();
    }
