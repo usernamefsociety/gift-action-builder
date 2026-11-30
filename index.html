@@ -7257,7 +7257,8 @@ async function randomizerOverlayMode(){
   if(!winnerAudio)return;
   try{winnerAudio.pause();winnerAudio.currentTime=0;const playback=winnerAudio.play();if(playback&&playback.catch)playback.catch(()=>{});}catch(_e){}
  }
- let lastRunId='',initialized=false,busy=false,drawInFlight=false,latestData=null,rouletteSequence=[];
+ let lastRunId='',initialized=false,busy=false,drawInFlight=false,drawPending=false,latestData=null,rouletteSequence=[];
+ let randomizerRealtimeChannel=null,randomizerFallbackTimer=null;
  let spinTimer=null,resultTimer=null,returnTimer=null,transitionFallback=null,waitHideTimer=null,lastCardSignature='';
  const waitCard=$('randomizerWaitCard'),shell=$('rouletteShell');
  const statusEl=document.createElement('div');statusEl.className='roulette-empty';statusEl.style.display='none';root.append(statusEl);
@@ -7361,6 +7362,7 @@ async function randomizerOverlayMode(){
    await returnToWaiting(cfg);
   }finally{
    busy=false;
+   if(drawPending){drawPending=false;queueMicrotask(()=>void draw());}
   }
  }
  // TikFinity Event API: gifts are handled locally by this browser source.
@@ -7464,7 +7466,8 @@ async function randomizerOverlayMode(){
  connectTikFinity();
  if(debugMode){debugPanel.querySelectorAll('[data-test]').forEach(button=>button.addEventListener('click',()=>{const count=Number(button.dataset.test);debugWrite('Ручной тест: '+count+' запуск(ов)');enqueueGiftRuns(count);}));}
  async function draw(){
-  if(busy||drawInFlight||!publicId)return;
+  if(!publicId)return;
+  if(busy||drawInFlight){drawPending=true;return;}
   drawInFlight=true;
   try{
    const pollStartedAt=performance.now();
@@ -7497,9 +7500,35 @@ async function randomizerOverlayMode(){
    console.warn('[Randomizer overlay] update failed:',err);
   }finally{
    drawInFlight=false;
+   if(drawPending&&!busy){drawPending=false;queueMicrotask(()=>void draw());}
   }
  }
- await draw();setInterval(draw,500);
+ function startRandomizerRealtime(){
+  if(!db||!publicId||randomizerRealtimeChannel)return;
+  randomizerRealtimeChannel=db.channel('randomizer-'+publicId)
+   .on('postgres_changes',{
+    event:'UPDATE',schema:'public',table:'gift_sets',filter:'public_id=eq.'+publicId
+   },payload=>{
+    if(debugMode)debugWrite('Realtime: получено обновление набора',{event:payload?.eventType,updated_at:payload?.new?.updated_at});
+    void draw();
+   })
+   .subscribe(status=>{
+    if(debugMode)debugSetStatus('Supabase Realtime: '+status,status==='SUBSCRIBED');
+    if(status==='SUBSCRIBED'){
+     if(debugMode)debugWrite('Supabase Realtime подключён');
+     void draw();
+    }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+     if(debugMode)debugWrite('Realtime временно недоступен — работает резервная синхронизация',{status});
+    }
+   });
+  randomizerFallbackTimer=setInterval(()=>{if(debugMode)debugWrite('Резервная проверка Supabase');void draw();},60000);
+ }
+ await draw();
+ startRandomizerRealtime();
+ window.addEventListener('beforeunload',()=>{
+  if(randomizerFallbackTimer)clearInterval(randomizerFallbackTimer);
+  if(randomizerRealtimeChannel)db.removeChannel(randomizerRealtimeChannel);
+ });
 }
 async function overlayMode(){
  document.body.className='overlay';
@@ -7513,6 +7542,7 @@ async function overlayMode(){
  const debugMode=params.get('debug')==='1';
  let lastPayload='',tikfinitySocket=null,tikfinityReconnectTimer=null,tikfinityStopped=false;
  let debugPanel=null,debugStatus=null,debugLog=null;
+ let overlayRealtimeChannel=null,overlayFallbackTimer=null,overlayDrawInFlight=false,overlayDrawPending=false;
  const seenComboIds=new Set();
  function debugWrite(message){
    if(!debugMode||!debugLog)return;
@@ -7651,6 +7681,9 @@ async function overlayMode(){
    }
  }
  async function draw(){
+   if(overlayDrawInFlight){overlayDrawPending=true;return;}
+   overlayDrawInFlight=true;
+   try{
    let nextState;
    if(overlayId&&overlayId!=='1'){
      const {data,error}=await db.from('gift_sets')
@@ -7680,11 +7713,35 @@ async function overlayMode(){
    ensureDebugPanel();
    refreshDebugTests();
    if(!tikfinitySocket)connectTikFinity();
+   }finally{
+     overlayDrawInFlight=false;
+     if(overlayDrawPending){overlayDrawPending=false;queueMicrotask(()=>void draw());}
+   }
+ }
+ function startOverlayRealtime(){
+   if(!db||!overlayId||overlayId==='1'||overlayRealtimeChannel)return;
+   overlayRealtimeChannel=db.channel('action-overlay-'+overlayId)
+    .on('postgres_changes',{
+      event:'UPDATE',schema:'public',table:'gift_sets',filter:'public_id=eq.'+overlayId
+    },()=>{
+      debugWrite('Supabase Realtime: обновление облачного набора');
+      void draw();
+    })
+    .subscribe(status=>{
+      if(status==='SUBSCRIBED'){debugWrite('Supabase Realtime подключён');void draw();}
+      else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')debugWrite('Realtime недоступен; работает резервная синхронизация: '+status);
+    });
+   overlayFallbackTimer=setInterval(()=>{debugWrite('Резервная проверка облачного набора');void draw();},60000);
  }
  ensureDebugPanel();
- window.addEventListener('beforeunload',()=>{tikfinityStopped=true;clearTimeout(tikfinityReconnectTimer);try{tikfinitySocket?.close();}catch{}});
+ window.addEventListener('beforeunload',()=>{
+   tikfinityStopped=true;clearTimeout(tikfinityReconnectTimer);
+   if(overlayFallbackTimer)clearInterval(overlayFallbackTimer);
+   if(overlayRealtimeChannel)db.removeChannel(overlayRealtimeChannel);
+   try{tikfinitySocket?.close();}catch{}
+ });
  await draw();
- setInterval(draw,5000);
+ startOverlayRealtime();
 }
 if(new URLSearchParams(location.search).has('randomizer'))randomizerOverlayMode();else if(new URLSearchParams(location.search).has('overlay'))overlayMode();else{activateSetSettings();syncControls();render();initAuth().catch(e=>{console.error(e);toast('Не удалось подключиться к Supabase: '+(e.message||e))})};
 </script>
