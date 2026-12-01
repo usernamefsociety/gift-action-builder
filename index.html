@@ -6456,9 +6456,10 @@ async function counterRpc(delta,reset=false){
  $('counterValue').value=String(c.value);updateCounterPreview();persist();return c.value;
 }
 async function applyCounterDelta(publicId,delta){
- const n=Math.trunc(Number(delta)||0);if(!publicId||!n)return;
+ const n=Math.trunc(Number(delta)||0);if(!publicId||!n)return false;
  const {error}=await db.rpc('increment_gift_counter',{p_public_id:publicId,p_delta:n});
- if(error)console.error('[Counter] increment failed:',error);
+ if(error){console.error('[Counter] increment failed:',error);return false;}
+ return true;
 }
 function bindCounterUi(){
  const ids=['counterDescription','counterFont','counterFontSize','counterDescriptionSize','counterBgColor','counterOpacity','counterRadius','counterNumberColor','counterDescriptionColor','counterOutlineColor','counterOutlineWidth','counterOutlineEnabled','counterShowDescription','counterEnabled'];
@@ -7501,6 +7502,14 @@ async function randomizerOverlayMode(){
    if(frame){frame.hidden=false;frame.style.left='50%';frame.style.top='50%';frame.style.width=card.offsetWidth+'px';frame.style.height=card.offsetHeight+'px';}
    root.classList.add('has-winner');
    playWinnerSound();
+   const winningEntry=selected.find(entry=>String(entry.action?.id)===String(run.winnerActionId));
+   const counterDelta=Math.trunc(Number(winningEntry?.action?.counterDelta)||0);
+   if(counterDelta&&publicId){
+    const updated=await applyCounterDelta(publicId,counterDelta);
+    debugWrite(updated?'Счётчик обновлён по результату рандомайзера':'Не удалось обновить счётчик по результату рандомайзера',{action:winningEntry?.action?.action,delta:counterDelta,publicId});
+   }else{
+    debugWrite('У победившей карточки нет влияния на счётчик',{action:winningEntry?.action?.action||null,delta:counterDelta});
+   }
    await delay(3000);
    await returnToWaiting(cfg);
   }catch(err){
@@ -7544,8 +7553,6 @@ async function randomizerOverlayMode(){
     const allActions=cfg.actions||[],items=rand.items||[];
     const selected=items.map(item=>({item,action:allActions.find(a=>String(a.id)===String(item.actionId))})).filter(x=>x.action);
     if(!selected.length)continue;
-    const winningAction=allActions.find(a=>String(a.id)===String(run.winnerActionId));
-    if(winningAction?.counterDelta&&publicId)applyCounterDelta(publicId,winningAction.counterDelta);
     busy=true;
     await animateRun(cardCfg,selected,{id:run.id,winnerActionId:run.winnerActionId,startedAt:run.startedAt});
    }
