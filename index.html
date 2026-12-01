@@ -7467,6 +7467,15 @@ async function randomizerOverlayMode(){
   const result=await applyCounterDelta(publicId,delta);
   debugWrite(result.ok?'RPC счётчика выполнен успешно':'Ошибка RPC счётчика',{source,publicId,delta,result});
  }
+ function scheduleWinnerCounterEffect(action,source){
+  const delta=Math.trunc(Number(action?.counterDelta)||0);
+  debugWrite('Результат рандомайзера получен; влияние на счётчик запланировано через 9 секунд',{source,publicId,actionId:action?.id,counterDelta:action?.counterDelta,parsedDelta:delta,delayMs:9000});
+  if(!delta){debugWrite('У победившей карточки counterDelta равен 0 или отсутствует');return;}
+  if(!publicId){debugWrite('Не удалось обновить счётчик: в ссылке рандомайзера отсутствует publicId');return;}
+  setTimeout(()=>{
+   void applyWinnerCounterEffect(action,source+' (задержка 9 секунд)').catch(err=>debugWrite('Ошибка отложенного обновления счётчика',{source,error:String(err)}));
+  },9000);
+ }
  async function animateRun(cfg,selected,run){
   try{
    const track=$('rouletteTrack'),windowEl=$('rouletteWindow');
@@ -7556,7 +7565,7 @@ async function randomizerOverlayMode(){
     const selected=items.map(item=>({item,action:allActions.find(a=>String(a.id)===String(item.actionId))})).filter(x=>x.action);
     if(!selected.length)continue;
     const winningAction=allActions.find(a=>String(a.id)===String(run.winnerActionId));
-    await applyWinnerCounterEffect(winningAction,'tikfinity-gift-run');
+    scheduleWinnerCounterEffect(winningAction,'tikfinity-gift-run');
     busy=true;
     await animateRun(cardCfg,selected,{id:run.id,winnerActionId:run.winnerActionId,startedAt:run.startedAt});
    }
@@ -7654,7 +7663,7 @@ async function randomizerOverlayMode(){
     lastRunId=rand.run.id;busy=true;
     if(debugMode&&rand.run.startedAt)debugWrite('Команда запуска получена через '+Math.max(0,Date.now()-new Date(rand.run.startedAt).getTime())+' мс');
     const winningAction=allActions.find(a=>String(a.id)===String(rand.run.winnerActionId));
-    await applyWinnerCounterEffect(winningAction,'manual-or-cloud-run');
+    scheduleWinnerCounterEffect(winningAction,'manual-or-cloud-run');
     void animateRun(cardCfg,selected,rand.run);
    }
   }catch(err){
