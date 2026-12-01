@@ -6456,10 +6456,12 @@ async function counterRpc(delta,reset=false){
  $('counterValue').value=String(c.value);updateCounterPreview();persist();return c.value;
 }
 async function applyCounterDelta(publicId,delta){
- const n=Math.trunc(Number(delta)||0);if(!publicId||!n)return false;
- const {error}=await db.rpc('increment_gift_counter',{p_public_id:publicId,p_delta:n});
- if(error){console.error('[Counter] increment failed:',error);return false;}
- return true;
+ const n=Math.trunc(Number(delta)||0);
+ if(!publicId||!n){console.warn('[Counter] skipped: missing publicId or zero delta',{publicId,delta});return {ok:false,reason:'missing-public-id-or-zero-delta'};}
+ const {data,error}=await db.rpc('increment_gift_counter',{p_public_id:publicId,p_delta:n});
+ if(error){console.error('[Counter] increment failed:',error,{publicId,delta:n});return {ok:false,reason:error.message||String(error)};}
+ console.info('[Counter] increment succeeded',{publicId,delta:n,result:data});
+ return {ok:true,result:data};
 }
 function bindCounterUi(){
  const ids=['counterDescription','counterFont','counterFontSize','counterDescriptionSize','counterBgColor','counterOpacity','counterRadius','counterNumberColor','counterDescriptionColor','counterOutlineColor','counterOutlineWidth','counterOutlineEnabled','counterShowDescription','counterEnabled'];
@@ -7457,6 +7459,14 @@ async function randomizerOverlayMode(){
   requestAnimationFrame(()=>requestAnimationFrame(()=>waitingTile?.classList.remove('is-hidden')));
   await delay(700);
  }
+ async function applyWinnerCounterEffect(action,source){
+  const delta=Math.trunc(Number(action?.counterDelta)||0);
+  debugWrite('Проверка влияния победителя на счётчик',{source,publicId,actionId:action?.id,action:action?.action,counterDelta:action?.counterDelta,parsedDelta:delta});
+  if(!delta){debugWrite('У победившей карточки counterDelta равен 0 или отсутствует');return;}
+  if(!publicId){debugWrite('Не удалось обновить счётчик: в ссылке рандомайзера отсутствует publicId');return;}
+  const result=await applyCounterDelta(publicId,delta);
+  debugWrite(result.ok?'RPC счётчика выполнен успешно':'Ошибка RPC счётчика',{source,publicId,delta,result});
+ }
  async function animateRun(cfg,selected,run){
   try{
    const track=$('rouletteTrack'),windowEl=$('rouletteWindow');
@@ -7502,14 +7512,6 @@ async function randomizerOverlayMode(){
    if(frame){frame.hidden=false;frame.style.left='50%';frame.style.top='50%';frame.style.width=card.offsetWidth+'px';frame.style.height=card.offsetHeight+'px';}
    root.classList.add('has-winner');
    playWinnerSound();
-   const winningEntry=selected.find(entry=>String(entry.action?.id)===String(run.winnerActionId));
-   const counterDelta=Math.trunc(Number(winningEntry?.action?.counterDelta)||0);
-   if(counterDelta&&publicId){
-    const updated=await applyCounterDelta(publicId,counterDelta);
-    debugWrite(updated?'Счётчик обновлён по результату рандомайзера':'Не удалось обновить счётчик по результату рандомайзера',{action:winningEntry?.action?.action,delta:counterDelta,publicId});
-   }else{
-    debugWrite('У победившей карточки нет влияния на счётчик',{action:winningEntry?.action?.action||null,delta:counterDelta});
-   }
    await delay(3000);
    await returnToWaiting(cfg);
   }catch(err){
@@ -7553,6 +7555,8 @@ async function randomizerOverlayMode(){
     const allActions=cfg.actions||[],items=rand.items||[];
     const selected=items.map(item=>({item,action:allActions.find(a=>String(a.id)===String(item.actionId))})).filter(x=>x.action);
     if(!selected.length)continue;
+    const winningAction=allActions.find(a=>String(a.id)===String(run.winnerActionId));
+    await applyWinnerCounterEffect(winningAction,'tikfinity-gift-run');
     busy=true;
     await animateRun(cardCfg,selected,{id:run.id,winnerActionId:run.winnerActionId,startedAt:run.startedAt});
    }
@@ -7649,6 +7653,8 @@ async function randomizerOverlayMode(){
    if(rand.run?.id&&rand.run.id!==lastRunId&&!busy){
     lastRunId=rand.run.id;busy=true;
     if(debugMode&&rand.run.startedAt)debugWrite('Команда запуска получена через '+Math.max(0,Date.now()-new Date(rand.run.startedAt).getTime())+' мс');
+    const winningAction=allActions.find(a=>String(a.id)===String(rand.run.winnerActionId));
+    await applyWinnerCounterEffect(winningAction,'manual-or-cloud-run');
     void animateRun(cardCfg,selected,rand.run);
    }
   }catch(err){
