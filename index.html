@@ -1206,7 +1206,15 @@ body.overlay #randomizerWaitCard .tile.image-mode>b{
 <script>
 const SUPABASE_URL="https://hvqkbolnglbdoikpekzk.supabase.co";
 const SUPABASE_KEY="sb_publishable_M0-FACaE7WkYDawB1FHGpg_IvkDkDhN";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+ auth:{
+  persistSession:true,
+  autoRefreshToken:true,
+  detectSessionInUrl:true,
+  storage:window.localStorage,
+  storageKey:'sb-hvqkbolnglbdoikpekzk-auth-token'
+ }
+});
 let CATALOG=[
   {
     "name": "",
@@ -6273,23 +6281,28 @@ async function refreshPersonalCatalog(){
 $('refreshPersonalCatalog').onclick=refreshPersonalCatalog;
 
 async function initAuth(){
- const {data}=await db.auth.getSession();
- authUi(data.session?.user||null);
+ // Subscribe synchronously: Supabase warns against awaiting Supabase calls
+ // inside onAuthStateChange because its internal auth lock may still be held.
+ db.auth.onAuthStateChange((event,session)=>{
+  const nextUser=session?.user||null;
+  authUi(nextUser);
+  // Initial session is restored below via getSession(). Token refreshes do not
+  // require reloading the catalog or cloud sets.
+  if(event==='SIGNED_IN'||event==='SIGNED_OUT'||event==='USER_UPDATED'){
+   Promise.resolve().then(async()=>{
+    await refreshLicense();
+    await loadPersonalCatalog(false);
+   }).catch(error=>console.error('Post-auth refresh failed:',error));
+  }
+ });
+ const {data,error}=await db.auth.getSession();
+ if(error)console.error('Session restore failed:',error);
+ const user=data?.session?.user||null;
+ authUi(user);
  await refreshLicense();
  await loadPersonalCatalog(false);
- // Restore the authoritative cloud copy on page reload for signed-in users.
- // Public overlays read this same gift_sets.config row, so editor and overlay stay in sync.
- if(data.session?.user)await cloudLoadMine();
- // Keep the Supabase auth callback synchronous. Defer follow-up Supabase calls
- // so they do not run while the client's internal auth lock is held.
- db.auth.onAuthStateChange((_event,session)=>{
-  authUi(session?.user||null);
-  Promise.resolve().then(async()=>{
-   await refreshLicense();
-   await loadPersonalCatalog(false);
-  }).catch(error=>console.error('Post-auth refresh failed:',error));
- });
- }
+ if(user)await cloudLoadMine();
+}
 
 $('authToggle').onclick=()=>document.body.classList.toggle('auth-open');
 document.addEventListener('click',e=>{if(document.body.classList.contains('auth-open')&&!e.target.closest('#accountPanel')&&!e.target.closest('#authToggle'))document.body.classList.remove('auth-open')});
