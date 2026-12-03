@@ -955,13 +955,6 @@ body.overlay #randomizerWaitCard .tile.image-mode>b{
 /* Winner highlight: 40% opacity for the gold fill and border, while keeping the card above it. */
 .roulette-page .roulette-winner{background:rgba(255,207,84,.4)!important;border-color:rgba(255,207,84,.4)!important;box-shadow:0 0 0 5px rgba(255,207,84,.16),0 0 42px rgba(255,207,84,.32)!important}
 </style>
-
-<style id="dynamic-list-performance-optimization">
-/* Keep the Dynamic List's existing fade/slide/blur appearance, but only request
-   a compositor layer while a transition is actually running. */
-.rotator-stage{will-change:auto!important}
-.rotator-stage.is-fading{will-change:opacity,transform,filter!important}
-</style>
 </head><body>
 <div id="app" class="app">
 <header class="top"><div class="brand"><div class="logo">✦</div><div><h1>Gift Action Builder</h1><div class="sub">Overlay · v1.0</div></div></div><button id="authToggle" class="auth-toggle">Войти в аккаунт</button></header>
@@ -6508,8 +6501,11 @@ function tickerMarkup(){
 }
 function fillTicker(el,items){
  if(!el)return;
- if(el._rotateTimer){clearInterval(el._rotateTimer);el._rotateTimer=null}
+ // Stop every pending rotator task before rebuilding the list.
+ if(el._rotateTimer){clearTimeout(el._rotateTimer);el._rotateTimer=null}
  if(el._rotateSwapTimer){clearTimeout(el._rotateSwapTimer);el._rotateSwapTimer=null}
+ el._rotateRunId=(el._rotateRunId||0)+1;
+ const runId=el._rotateRunId;
  el.style.animation='none';
  el.innerHTML='';
  el.style.removeProperty('--cycle-distance');
@@ -6519,20 +6515,18 @@ function fillTicker(el,items){
    return;
  }
  if(state.settings.overlayStyle==='rotator'){
-   // Parse the card markup once and prepare reusable page templates.
-   // This avoids reparsing the same HTML and rebuilding the stage on every rotation.
    const parser=document.createElement('div');
    parser.innerHTML=items;
    const cards=Array.from(parser.children).filter(node=>node.classList.contains('tile'));
    const vertical=state.settings.overlayOrientation==='vertical'||document.body.classList.contains('vertical-overlay');
    const perPage=Math.max(1,Math.min(9,Number(state.settings.rowCount)||5));
-   const pageTemplates=[];
+   const pages=[];
    for(let i=0;i<cards.length;i+=perPage){
-     const fragment=document.createDocumentFragment();
-     cards.slice(i,i+perPage).forEach(card=>fragment.appendChild(card));
-     pageTemplates.push(fragment);
+     const template=document.createElement('template');
+     template.innerHTML=cards.slice(i,i+perPage).map(node=>node.outerHTML).join('');
+     pages.push(template);
    }
-   if(!pageTemplates.length){el.innerHTML='<div class="empty">Нет видимых действий</div>';return}
+   if(!pages.length){el.innerHTML='<div class="empty">Нет видимых действий</div>';return}
    el.className='ticker rotator-host';
    el.style.width='100%';el.style.minWidth='0';el.style.maxWidth='100%';
    el.style.height='auto';el.style.maxHeight='none';el.style.overflow='visible';
@@ -6541,61 +6535,57 @@ function fillTicker(el,items){
      ? (Number(state.settings.panelWidth)||150)
      : Math.max((Number(state.settings.iconSize)||64)+20,100);
    el.style.setProperty('--rotator-card-width',rotatorCardWidth+'px');
-
+   const transitionMs=1150;
+   const duration=Math.max(2,Number(state.settings.rowDuration)||5)*1000;
    const stage=document.createElement('div');
    stage.className='rotator-stage is-fading';
    if(vertical){
-     stage.style.display='flex';
-     stage.style.flexDirection='column';
-     stage.style.flexWrap='nowrap';
-     stage.style.alignItems='center';
-     stage.style.justifyContent='flex-start';
-     stage.style.width='100%';
-     stage.style.height='auto';
-     stage.style.maxHeight='none';
-     stage.style.minHeight='0';
-     stage.style.overflow='visible';
+     stage.style.display='flex';stage.style.flexDirection='column';
+     stage.style.flexWrap='nowrap';stage.style.alignItems='center';
+     stage.style.justifyContent='flex-start';stage.style.width='100%';
+     stage.style.height='auto';stage.style.maxHeight='none';
+     stage.style.minHeight='0';stage.style.overflow='visible';
    }else{
      stage.style.display='grid';
      stage.style.gridTemplateColumns=`repeat(${perPage},minmax(0,1fr))`;
-     stage.style.width='100%';
-     stage.style.height='auto';
+     stage.style.width='100%';stage.style.height='auto';
    }
    const mountPage=(index)=>{
-     const fragment=pageTemplates[index].cloneNode(true);
+     if(runId!==el._rotateRunId||!el.isConnected)return;
+     stage.replaceChildren(pages[index].content.cloneNode(true));
      if(vertical){
-       fragment.querySelectorAll?.('.tile').forEach(tile=>{
+       stage.querySelectorAll('.tile').forEach(tile=>{
          tile.style.flex='0 0 auto';
          tile.style.width=(state.settings.cardStyle==='graphic'||state.settings.cardStyle==='tile')
-           ? (Number(state.settings.panelWidth)||150)+'px'
-           : 'auto';
-         tile.style.maxWidth='100%';
-         tile.style.minWidth='0';
-         tile.style.overflow='visible';
+           ? (Number(state.settings.panelWidth)||150)+'px':'auto';
+         tile.style.maxWidth='100%';tile.style.minWidth='0';tile.style.overflow='visible';
        });
      }
-     stage.replaceChildren(fragment);
+     requestAnimationFrame(()=>requestAnimationFrame(()=>{
+       if(runId===el._rotateRunId&&stage.isConnected)stage.classList.remove('is-fading');
+     }));
    };
+   el.appendChild(stage);
    let page=0;
    mountPage(page);
-   el.replaceChildren(stage);
-   requestAnimationFrame(()=>requestAnimationFrame(()=>stage.classList.remove('is-fading')));
-
-   if(pageTemplates.length>1){
-     const duration=Math.max(2,Number(state.settings.rowDuration)||5)*1000;
-     const transitionMs=1150;
-     el._rotateTimer=setInterval(()=>{
-       page=(page+1)%pageTemplates.length;
-       stage.classList.add('is-fading');
-       // Keep one stage element alive: only swap its already-parsed card nodes
-       // after the existing fade-out has completed.
-       el._rotateSwapTimer=setTimeout(()=>{
-         el._rotateSwapTimer=null;
-         if(!el.isConnected||!stage.isConnected)return;
-         mountPage(page);
-         requestAnimationFrame(()=>requestAnimationFrame(()=>stage.classList.remove('is-fading')));
-       },transitionMs);
-     },duration+transitionMs);
+   if(pages.length>1){
+     const scheduleNext=()=>{
+       if(runId!==el._rotateRunId||!el.isConnected)return;
+       el._rotateTimer=setTimeout(()=>{
+         if(runId!==el._rotateRunId||!el.isConnected)return;
+         stage.classList.add('is-fading');
+         el._rotateSwapTimer=setTimeout(()=>{
+           el._rotateSwapTimer=null;
+           if(runId!==el._rotateRunId||!el.isConnected)return;
+           page=(page+1)%pages.length;
+           mountPage(page);
+           // Schedule only after the previous transition has completed.
+           scheduleNext();
+         },transitionMs);
+       },duration);
+     };
+     // Match the previous cadence: visible dwell + 1.15 s transition.
+     scheduleNext();
    }
    return;
  }
@@ -8108,3 +8098,8 @@ body.overlay #randomizerWaitCard .tile:not(.image-mode){overflow:visible!importa
 }
 .randomizer-overlay-preview .randomizer-preview-roulette.pointer-hidden .randomizer-preview-pointer{opacity:0!important}
 </style>
+
+
+/* Dynamic List: keep compositor hints only while a page transition is running. */
+.rotator-stage{will-change:auto!important}
+.rotator-stage.is-fading{will-change:opacity,transform,filter!important}
