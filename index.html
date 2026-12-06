@@ -960,7 +960,7 @@ body.overlay #randomizerWaitCard .tile.image-mode>b{
 <header class="top"><div class="brand"><div class="logo">✦</div><div><h1>Gift Action Builder</h1><div class="sub">Overlay · v1.0</div></div></div><button id="authToggle" class="auth-toggle">Войти в аккаунт</button></header>
 <div class="layout"><aside class="side"><div class="nav"><button class="active" data-tab="builder">✦ Конструктор действий</button><button data-tab="sets">▤ Наборы</button><button data-tab="randomizer">✧ Рандомайзер</button><button data-tab="counter">▣ Счётчик</button><button id="adminNav" data-tab="adminTab" class="hidden">⚙ Администрирование</button></div><div class="hint"></div></aside>
 <main class="main">
-<section class="panel" id="accountPanel"><div class="panelhead"><div><h2>Облачный аккаунт</h2><div class="sub" id="authStatus">Войди или зарегистрируйся, чтобы сохранять наборы в облаке</div></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><span class="pill" id="cloudBadge">Локальный режим</span><span class="pill" id="planBadge">FREE</span></div></div><div class="formgrid"><div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label>Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Минимум 8 символов"></div></div><div class="actions" style="margin-top:12px"><button class="primary" id="signInBtn">Войти</button><button id="signUpBtn">Создать аккаунт</button><button id="signOutBtn" class="hidden">Выйти</button><button id="cloudLoadBtn" class="hidden">Загрузить мои наборы</button></div><div class="sub" id="planDescription" style="margin-top:9px">FREE: до 5 карточек и 1 облачного набора. PRO открывает все функции.</div>
+<section class="panel" id="accountPanel"><div class="panelhead"><div><h2>Облачный аккаунт</h2><div class="sub" id="authStatus">Войди или зарегистрируйся, чтобы сохранять наборы в облаке</div></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><span class="pill" id="cloudBadge">Локальный режим</span><span class="pill" id="planBadge">FREE</span></div></div><div class="formgrid"><div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label>Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Минимум 8 символов"></div></div><div class="actions" style="margin-top:12px"><button class="primary" id="signInBtn">Войти</button><button id="signUpBtn">Создать аккаунт</button><button id="signOutBtn" class="hidden">Выйти</button><button id="cloudLoadBtn" class="hidden">Загрузить мои наборы</button><button type="button" id="liveFestCopyBtn">Оверлей для Live Fest</button></div><div class="sub" id="planDescription" style="margin-top:9px">FREE: до 5 карточек и 1 облачного набора. PRO открывает все функции.</div>
 <div class="personal-catalog" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">
  <div class="panelhead"><div><h3 style="margin:0">Мой каталог TikTok</h3><div class="sub" id="personalCatalogStatus">Войди в аккаунт, чтобы подключить свой каталог подарков</div></div><span class="pill" id="personalCatalogBadge">Не подключён</span></div>
  <div class="formgrid" style="margin-top:10px"><div class="field"><label for="tiktokUsername">Ник TikTok (без @)</label><input id="tiktokUsername" placeholder="username" maxlength="24" autocomplete="off"></div>
@@ -6290,6 +6290,7 @@ async function initAuth(){
  db.auth.onAuthStateChange(async(_event,session)=>{authUi(session?.user||null);await refreshLicense();await loadPersonalCatalog(false)});
  }
 
+$('liveFestCopyBtn').onclick=async()=>{const url=new URL('live-fest.html',window.location.href).href;const btn=$('liveFestCopyBtn');try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(url)}else{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('copy failed')}const old=btn.textContent;btn.textContent='Ссылка скопирована';toast('Ссылка на оверлей Live Fest скопирована');setTimeout(()=>{btn.textContent=old},1800)}catch(e){toast('Не удалось скопировать ссылку. Открой оверлей и скопируй адрес из браузера')}};
 $('authToggle').onclick=()=>document.body.classList.toggle('auth-open');
 document.addEventListener('click',e=>{if(document.body.classList.contains('auth-open')&&!e.target.closest('#accountPanel')&&!e.target.closest('#authToggle'))document.body.classList.remove('auth-open')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('auth-open')});
@@ -6501,11 +6502,7 @@ function tickerMarkup(){
 }
 function fillTicker(el,items){
  if(!el)return;
- // Stop every pending rotator task before rebuilding the list.
- if(el._rotateTimer){clearTimeout(el._rotateTimer);el._rotateTimer=null}
- if(el._rotateSwapTimer){clearTimeout(el._rotateSwapTimer);el._rotateSwapTimer=null}
- el._rotateRunId=(el._rotateRunId||0)+1;
- const runId=el._rotateRunId;
+ if(el._rotateTimer){clearInterval(el._rotateTimer);el._rotateTimer=null}
  el.style.animation='none';
  el.innerHTML='';
  el.style.removeProperty('--cycle-distance');
@@ -6521,11 +6518,7 @@ function fillTicker(el,items){
    const vertical=state.settings.overlayOrientation==='vertical'||document.body.classList.contains('vertical-overlay');
    const perPage=Math.max(1,Math.min(9,Number(state.settings.rowCount)||5));
    const pages=[];
-   for(let i=0;i<cards.length;i+=perPage){
-     const template=document.createElement('template');
-     template.innerHTML=cards.slice(i,i+perPage).map(node=>node.outerHTML).join('');
-     pages.push(template);
-   }
+   for(let i=0;i<cards.length;i+=perPage)pages.push(cards.slice(i,i+perPage).map(node=>node.outerHTML).join(''));
    if(!pages.length){el.innerHTML='<div class="empty">Нет видимых действий</div>';return}
    el.className='ticker rotator-host';
    el.style.width='100%';el.style.minWidth='0';el.style.maxWidth='100%';
@@ -6535,57 +6528,50 @@ function fillTicker(el,items){
      ? (Number(state.settings.panelWidth)||150)
      : Math.max((Number(state.settings.iconSize)||64)+20,100);
    el.style.setProperty('--rotator-card-width',rotatorCardWidth+'px');
-   const transitionMs=1150;
-   const duration=Math.max(2,Number(state.settings.rowDuration)||5)*1000;
-   const stage=document.createElement('div');
-   stage.className='rotator-stage is-fading';
-   if(vertical){
-     stage.style.display='flex';stage.style.flexDirection='column';
-     stage.style.flexWrap='nowrap';stage.style.alignItems='center';
-     stage.style.justifyContent='flex-start';stage.style.width='100%';
-     stage.style.height='auto';stage.style.maxHeight='none';
-     stage.style.minHeight='0';stage.style.overflow='visible';
-   }else{
-     stage.style.display='grid';
-     stage.style.gridTemplateColumns=`repeat(${perPage},minmax(0,1fr))`;
-     stage.style.width='100%';stage.style.height='auto';
-   }
-   const mountPage=(index)=>{
-     if(runId!==el._rotateRunId||!el.isConnected)return;
-     stage.replaceChildren(pages[index].content.cloneNode(true));
-     if(vertical){
-       stage.querySelectorAll('.tile').forEach(tile=>{
-         tile.style.flex='0 0 auto';
-         tile.style.width=(state.settings.cardStyle==='graphic'||state.settings.cardStyle==='tile')
-           ? (Number(state.settings.panelWidth)||150)+'px':'auto';
-         tile.style.maxWidth='100%';tile.style.minWidth='0';tile.style.overflow='visible';
-       });
-     }
-     requestAnimationFrame(()=>requestAnimationFrame(()=>{
-       if(runId===el._rotateRunId&&stage.isConnected)stage.classList.remove('is-fading');
-     }));
-   };
-   el.appendChild(stage);
-   let page=0;
-   mountPage(page);
-   if(pages.length>1){
-     const scheduleNext=()=>{
-       if(runId!==el._rotateRunId||!el.isConnected)return;
-       el._rotateTimer=setTimeout(()=>{
-         if(runId!==el._rotateRunId||!el.isConnected)return;
-         stage.classList.add('is-fading');
-         el._rotateSwapTimer=setTimeout(()=>{
-           el._rotateSwapTimer=null;
-           if(runId!==el._rotateRunId||!el.isConnected)return;
-           page=(page+1)%pages.length;
-           mountPage(page);
-           // Schedule only after the previous transition has completed.
-           scheduleNext();
-         },transitionMs);
-       },duration);
+   const showPage=(index)=>{
+     const mountStage=()=>{
+       el.innerHTML=`<div class="rotator-stage is-fading">${pages[index]}</div>`;
+       const stage=el.querySelector('.rotator-stage');
+       if(!stage)return;
+       if(vertical){
+         stage.style.display='flex';
+         stage.style.flexDirection='column';
+         stage.style.flexWrap='nowrap';
+         stage.style.alignItems='center';
+         stage.style.justifyContent='flex-start';
+         stage.style.width='100%';
+         stage.style.height='auto';
+         stage.style.maxHeight='none';
+         stage.style.minHeight='0';
+         stage.style.overflow='visible';
+         stage.querySelectorAll('.tile').forEach(tile=>{
+           tile.style.flex='0 0 auto';
+           tile.style.width=(state.settings.cardStyle==='graphic'||state.settings.cardStyle==='tile')
+             ? (Number(state.settings.panelWidth)||150)+'px'
+             : 'auto';
+           tile.style.maxWidth='100%';
+           tile.style.minWidth='0';
+           tile.style.overflow='visible';
+         });
+       }else{
+         stage.style.display='grid';
+         stage.style.gridTemplateColumns=`repeat(${perPage},minmax(0,1fr))`;
+         stage.style.width='100%';
+         stage.style.height='auto';
+       }
+       requestAnimationFrame(()=>requestAnimationFrame(()=>stage.classList.remove('is-fading')));
      };
-     // Match the previous cadence: visible dwell + 1.15 s transition.
-     scheduleNext();
+     const old=el.querySelector('.rotator-stage');
+     if(old){
+       old.classList.add('is-fading');
+       setTimeout(()=>{if(el.isConnected)mountStage()},1150);
+     }else mountStage();
+   };
+   let page=0;showPage(page);
+   if(pages.length>1){
+     const duration=Math.max(2,Number(state.settings.rowDuration)||5)*1000;
+     const transitionMs=1150;
+     el._rotateTimer=setInterval(()=>{page=(page+1)%pages.length;showPage(page)},duration+transitionMs);
    }
    return;
  }
@@ -8098,8 +8084,3 @@ body.overlay #randomizerWaitCard .tile:not(.image-mode){overflow:visible!importa
 }
 .randomizer-overlay-preview .randomizer-preview-roulette.pointer-hidden .randomizer-preview-pointer{opacity:0!important}
 </style>
-
-
-/* Dynamic List: keep compositor hints only while a page transition is running. */
-.rotator-stage{will-change:auto!important}
-.rotator-stage.is-fading{will-change:opacity,transform,filter!important}
