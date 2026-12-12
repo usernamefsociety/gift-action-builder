@@ -778,6 +778,40 @@ body.vertical-overlay.ticker-selected #app .preview{
 body.overlay .tile.image-mode .action-art{width:var(--action-image-size,80px)!important;height:var(--action-image-size,80px)!important;max-width:none!important;max-height:none!important;object-fit:contain!important}\n#randomizerCardPreview .tile.image-mode .action-art{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:var(--action-image-size,80px)!important;height:var(--action-image-size,80px)!important;max-width:none!important;max-height:none!important;object-fit:contain!important;z-index:2!important}
 #randomizerCardPreview .tile.image-mode .gift-art{position:absolute!important;left:auto!important;right:8px!important;top:8px!important;width:var(--icon-size,64px)!important;height:var(--icon-size,64px)!important;max-width:none!important;max-height:none!important;object-fit:contain!important;z-index:3!important}
 #randomizerCardPreview .tile.image-mode b{position:absolute!important;left:50%!important;bottom:5px!important;top:auto!important;transform:translateX(-50%)!important;width:calc(100% - 12px)!important;max-width:calc(100% - 12px)!important;text-align:center!important;z-index:4!important}
+
+/* Cyberpunk card style — frosted white sci-fi panel inspired by the supplied reference */
+.tile.cyberpunk-tile{
+ position:relative!important;isolation:isolate;overflow:visible!important;
+ background:transparent!important;border:0!important;border-radius:0!important;
+ box-shadow:0 0 0 1px rgba(255,255,255,.65),0 0 13px rgba(235,240,255,.72),0 5px 20px rgba(0,0,0,.28)!important;
+ padding:clamp(13px,7%,24px)!important;color:#30333a!important;
+}
+.tile.cyberpunk-tile .panel-art{display:none!important}
+.tile.cyberpunk-tile::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ clip-path:polygon(11% 0,89% 0,100% 12%,100% 39%,97% 43%,97% 57%,100% 61%,100% 88%,89% 100%,11% 100%,0 89%,0 61%,3% 57%,3% 43%,0 39%,0 12%);
+ background:
+  radial-gradient(ellipse at 50% 51%,rgba(135,140,150,.30) 0%,rgba(190,193,199,.17) 18%,transparent 38%),
+  radial-gradient(ellipse at 28% 22%,rgba(255,255,255,.94),transparent 52%),
+  radial-gradient(ellipse at 76% 78%,rgba(255,255,255,.88),transparent 52%),
+  linear-gradient(145deg,rgba(255,255,255,.97),rgba(226,229,234,.91) 48%,rgba(250,250,251,.97));
+}
+.tile.cyberpunk-tile::after{
+ content:"";position:absolute;inset:5px;z-index:4;pointer-events:none;
+ clip-path:polygon(11% 0,89% 0,100% 12%,100% 39%,97% 43%,97% 57%,100% 61%,100% 88%,89% 100%,11% 100%,0 89%,0 61%,3% 57%,3% 43%,0 39%,0 12%);
+ border:2px solid rgba(255,255,255,.98);
+ background:
+  linear-gradient(55deg,transparent 35%,rgba(255,255,255,.96) 36% 49%,transparent 50%) left 3% center/34px 58px no-repeat,
+  linear-gradient(55deg,transparent 35%,rgba(255,255,255,.96) 36% 49%,transparent 50%) right 3% center/34px 58px no-repeat,
+  linear-gradient(55deg,transparent 35%,rgba(255,255,255,.96) 36% 49%,transparent 50%) 31% top/42px 28px no-repeat,
+  linear-gradient(55deg,transparent 35%,rgba(255,255,255,.96) 36% 49%,transparent 50%) 70% bottom/42px 28px no-repeat;
+ opacity:.95;
+}
+.tile.cyberpunk-tile>*{position:relative;z-index:2}
+.tile.cyberpunk-tile>b{color:#30343b!important;text-shadow:0 1px 2px rgba(255,255,255,.95)!important;font-weight:800!important}
+.tile.cyberpunk-tile .gift-art{filter:drop-shadow(0 2px 3px rgba(60,65,75,.28))}
+.tile.cyberpunk-tile .action-art{filter:drop-shadow(0 2px 4px rgba(70,75,85,.25))}
+
 </style><style id="randomizer-editor-layout">
 #randomizerCardPanel .randomizer-card-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:16px;align-items:start}
 #randomizerCardPanel .randomizer-card-gift-select{min-width:0}
@@ -1016,7 +1050,7 @@ body.overlay #randomizerWaitCard .tile.image-mode>b{
   <details class="overlay-settings-group" open>
     <summary><span class="group-icon">▧</span>Внешний вид карточек</summary>
     <div class="formgrid">
-      <div class="field"><label>Стиль карточек</label><select id="cardStyle"><option value="standard">Без стиля</option><option value="graphic">Жидкое Стекло</option><option value="tile">Плитка</option><option value="neon">Неон</option></select></div>
+      <div class="field"><label>Стиль карточек</label><select id="cardStyle"><option value="standard">Без стиля</option><option value="graphic">Жидкое Стекло</option><option value="tile">Плитка</option><option value="neon">Неон</option><option value="cyberpunk">Киберпанк</option></select></div>
       <div class="field panel-setting"><label>Цвет бокса</label><div class="row"><input id="panelColor" type="color" value="#6d83ff" style="width:58px;height:42px;padding:4px"><span class="sub">Меняет оттенок панели, сохраняя блики и неоновые грани</span></div></div>
       <div class="field panel-setting"><label>Ширина бокса: <b class="rangeval" id="panelWidthVal">150 px</b></label><input id="panelWidth" type="range" min="90" max="280" value="150"></div>
       <div class="field panel-setting"><label>Высота бокса: <b class="rangeval" id="panelHeightVal">126 px</b></label><input id="panelHeight" type="range" min="80" max="240" value="126"></div>
@@ -1114,7 +1148,7 @@ body.overlay #randomizerWaitCard .tile.image-mode>b{
    </div>
 
    <details class="field full randomizer-fold"><summary>Размеры и оформление карточки</summary><div class="randomizer-fold-grid">
-   <div class="field"><label>Оформление карточки</label><select id="randomizerCardStyle"><option value="standard">Без стиля</option><option value="graphic">Жидкое стекло</option><option value="tile">Плитка</option><option value="neon">Неон</option></select></div>
+   <div class="field"><label>Оформление карточки</label><select id="randomizerCardStyle"><option value="standard">Без стиля</option><option value="graphic">Жидкое стекло</option><option value="tile">Плитка</option><option value="neon">Неон</option><option value="cyberpunk">Киберпанк</option></select></div>
    <div class="field"><label>Режим отображения</label><select id="randomizerCardImageMode"><option value="off">Без изображения</option><option value="on">С изображением</option></select></div>
    <div class="field"><label>Индивидуальный цвет бокса</label><input id="randomizerCardColor" type="color" value="#6d83ff" style="height:42px;padding:4px"></div>
    <div class="field full" id="randomizerCardImageUploadField"><label>Изображение карточки</label><div class="row" style="flex-wrap:wrap"><input id="randomizerCardImageFile" type="file" accept="image/png,image/jpeg,image/webp" style="max-width:340px"><button type="button" id="removeRandomizerCardImage">Удалить изображение</button></div><div class="sub">PNG, JPG или WebP. Изображение будет основным, подарок останется небольшой иконкой в углу.</div><img id="randomizerCardImagePreview" class="hidden" alt="Предпросмотр изображения" style="display:block;max-width:180px;max-height:130px;object-fit:contain;margin-top:10px;background:#100e18;border:1px solid var(--line);border-radius:10px;padding:6px"></div>
@@ -6503,8 +6537,8 @@ function tickerMarkup(){
   const actionArt=hasActionImage?`<img class="action-art" src="${esc(a.imageUrl)}" alt="">`:'';
   const giftArt=imageMode?(state.settings.showGiftIcon===false?'':`<img class="gift-art" src="${triggerIconFor(a,g)}" alt="${esc(g.name)}">`):`<img class="gift-art" src="${triggerIconFor(a,g)}" alt="${esc(g.name)}">`;
   const graphicGiftArt=`<img class="gift-art" src="${triggerIconFor(a,g)}" alt="${esc(g.name)}">`;
-  return (state.settings.cardStyle==='graphic'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='neon')
-   ?`<div class="tile graphic-tile${imageClass} ${state.settings.cardStyle==='neon'?'neon-tile':state.settings.cardStyle==='tile'?'tile-style-tile':'liquid-tile'}" data-action-id="${esc(a.id)}" data-panel-color="${a.panelColor||''}"${a.panelColor?` style="--panel-hue:${panelHue(a.panelColor)}deg;--glass-hue:${glassHue(a.panelColor)}deg"`:''}><img class="panel-art" src="${state.settings.cardStyle==='neon'?NEON_ART:state.settings.cardStyle==='tile'?TILE_ART:PANEL_ART}" alt="">${actionArt}${imageMode?giftArt:graphicGiftArt}<b${state.settings.showCaption===false?' style="display:none!important"':''}>${esc(a.action)}</b></div>`
+  return (state.settings.cardStyle==='graphic'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='neon'||state.settings.cardStyle==='cyberpunk')
+   ?`<div class="tile graphic-tile${imageClass} ${state.settings.cardStyle==='neon'?'neon-tile':state.settings.cardStyle==='tile'?'tile-style-tile':state.settings.cardStyle==='cyberpunk'?'cyberpunk-tile':'liquid-tile'}" data-action-id="${esc(a.id)}" data-panel-color="${a.panelColor||''}"${a.panelColor?` style="--panel-hue:${panelHue(a.panelColor)}deg;--glass-hue:${glassHue(a.panelColor)}deg"`:''}><img class="panel-art" src="${state.settings.cardStyle==='neon'?NEON_ART:state.settings.cardStyle==='tile'?TILE_ART:PANEL_ART}" alt="">${actionArt}${imageMode?giftArt:graphicGiftArt}<b${state.settings.showCaption===false?' style="display:none!important"':''}>${esc(a.action)}</b></div>`
    :`<div class="tile${imageClass}" data-action-id="${esc(a.id)}">${actionArt}${giftArt}<b${state.settings.showCaption===false?' style="display:none!important"':''}>${esc(a.action)}</b></div>`;
  }).join('');
 }
@@ -6714,8 +6748,8 @@ function randomizerCardMarkup(cfg){
  const common=`--action-image-size:${Number(c.actionImageSize)||80}px;--action-image-pos-x:${Number(c.actionImagePosX)||0}px;--action-image-pos-y:${Number(c.actionImagePosY)||0}px;--gift-badge-size:${Number(imageMode?c.giftIconSize:c.iconSize)||(imageMode?36:64)}px;--gift-pos-x:${Number(c.giftPosX)||0}px;--gift-pos-y:${Number(c.giftPosY)||0}px;--text-offset:${Number(c.textOffset)||0}px;--tile-width:${Number(c.panelWidth)||150}px;--panel-width:${Number(c.panelWidth)||150}px;--panel-height:${Number(c.panelHeight)||126}px;--icon-size:${Number(c.iconSize)||64}px;--text-size:${Number(c.textSize)||12}px;--font-family:${c.fontFamily||'Inter, sans-serif'};--card-text-color:${c.textColor||'#ffffff'};--gift-glow-filter:${giftGlowFilter(!!c.giftGlow,c.giftGlowColor)};--panel-hue:${panelHue(c.panelColor||'#6d83ff')}deg;--glass-hue:${glassHue(c.panelColor||'#6d83ff')}deg;--outline-shadow:${makeTextOutline(c.textOutlineColor,Number(c.textOutline))}`;
  const imageArt=imageMode?`<img class="action-art" src="${esc(c.imageUrl)}" alt="" style="width:var(--action-image-size);height:var(--action-image-size);transform:translate(calc(-50% + var(--action-image-pos-x)),calc(-50% - var(--action-image-pos-y)))">`:'';
  const giftArt=`<img class="gift-art" src="${esc(icon)}" alt="${esc(g.name)}" style="width:var(--gift-badge-size);height:var(--gift-badge-size);transform:translate(var(--gift-pos-x),calc(0px - var(--gift-pos-y)))">`;
- const graphic=['graphic','tile','neon'].includes(style);
- const classes=`tile${graphic?' graphic-tile':''}${imageMode?' image-mode':''} ${style==='neon'?'neon-tile':style==='tile'?'tile-style-tile':style==='graphic'?'liquid-tile':''}`;
+ const graphic=['graphic','tile','neon','cyberpunk'].includes(style);
+ const classes=`tile${graphic?' graphic-tile':''}${imageMode?' image-mode':''} ${style==='neon'?'neon-tile':style==='tile'?'tile-style-tile':style==='cyberpunk'?'cyberpunk-tile':style==='graphic'?'liquid-tile':''}`;
  const art=graphic?`<img class="panel-art" data-panel-color="${esc(c.panelColor||'#6d83ff')}" src="${style==='neon'?NEON_ART:style==='tile'?TILE_ART:PANEL_ART}" alt="">`:'';
  return `<div class="${classes}" data-panel-color="${esc(c.panelColor||'#6d83ff')}" style="${common};${graphic?'':'background:linear-gradient(145deg,'+(c.panelColor||'#6d83ff')+'55,'+(c.panelColor||'#6d83ff')+'18);border:1px solid '+(c.panelColor||'#6d83ff')+';border-radius:12px;padding:10px;'}">${art}${imageArt}${giftArt}${caption}</div>`;
 }
