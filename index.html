@@ -781,8 +781,8 @@ body.overlay .tile.image-mode .action-art{width:var(--action-image-size,80px)!im
 .rotator-glitch-overlay:after{background:repeating-linear-gradient(0deg,transparent 0 18px,rgba(255,255,255,.45) 18px 20px,transparent 20px 31px),linear-gradient(90deg,transparent 0 8%,rgba(255,0,90,.9) 8% 13%,transparent 13% 31%,rgba(0,240,255,.9) 31% 37%,transparent 37% 63%,rgba(255,255,255,.8) 63% 68%,transparent 68%);clip-path:polygon(0 11%,100% 6%,100% 24%,0 30%,0 44%,100% 39%,100% 57%,0 63%,0 74%,100% 68%,100% 88%,0 94%);animation:rotatorGlitchSliceB 1.34s steps(1,end) forwards}
 /* Per-card effects use the exact alpha silhouette of the card's own panel-art image as a mask. */
 .rotator-stage .tile{position:relative}
-.rotator-stage .card-glitch-mask{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden;opacity:0;mix-blend-mode:screen;animation:cardGlitchPulse 1.34s steps(1,end) forwards}
-.rotator-stage .card-glitch-mask:before,.rotator-stage .card-glitch-mask:after{content:"";position:absolute;inset:-3%;}
+.rotator-stage .card-glitch-mask{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden;contain:paint;opacity:0;mix-blend-mode:screen;animation:cardGlitchPulse 1.34s steps(1,end) forwards}
+.rotator-stage .card-glitch-mask:before,.rotator-stage .card-glitch-mask:after{content:"";position:absolute;inset:0;}
 .rotator-stage .card-glitch-mask:before{background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(255,255,255,.7) 5px 7px,transparent 7px 12px),linear-gradient(90deg,rgba(255,0,90,.75),transparent 35%,rgba(0,235,255,.8));animation:cardGlitchBars 1.34s steps(1,end) forwards}
 .rotator-stage .card-glitch-mask:after{background:linear-gradient(90deg,transparent 0 18%,rgba(255,255,255,.9) 18% 22%,transparent 22% 48%,rgba(0,235,255,.9) 48% 53%,transparent 53% 77%,rgba(255,0,90,.85) 77% 82%,transparent 82%);animation:cardGlitchFlash 1.34s steps(1,end) forwards}
 .rotator-stage .card-glitch-text{position:absolute;z-index:20;pointer-events:none;white-space:pre-wrap;overflow:hidden;color:transparent;-webkit-text-fill-color:transparent;text-align:inherit;font:inherit;font-weight:inherit;line-height:inherit;text-shadow:none;opacity:0;mix-blend-mode:screen;animation:textGlitchPulse 1.34s steps(1,end) forwards}
@@ -6335,17 +6335,20 @@ function fillTicker(el,items){
      const stage=buildStage(index);
      if(!withGlitch){el.replaceChildren(stage);return;}
      const old=el.querySelector('.rotator-stage');
-     const overlay=document.createElement('div');overlay.className='rotator-glitch-overlay';
-     if(old)el.replaceChildren(old,overlay);else el.replaceChildren(stage,overlay);
-     // Apply detailed distortion to each card's actual artwork silhouette and to its text independently.
-     if(old)addCardGlitch(old);
-     // Swap under the strongest interference; the incoming list is ready before the mask clears.
-     setTimeout(()=>{
-       if(!el.isConnected)return;
-       if(overlay.parentNode===el){el.insertBefore(stage,overlay);addCardGlitch(stage);if(old&&old!==stage)old.remove();}
-     },560);
-     overlay.addEventListener('animationend',()=>overlay.remove(),{once:true});
-     setTimeout(()=>{if(overlay.isConnected)overlay.remove()},1500);
+     // No list-sized overlay: glitch pixels are restricted to each card's artwork
+     // alpha mask and the independently glyph-clipped text effect.
+     if(old){
+       addCardGlitch(old);
+       setTimeout(()=>{
+         if(!el.isConnected)return;
+         el.replaceChildren(stage);
+         addCardGlitch(stage);
+         old.remove();
+       },560);
+     }else{
+       el.replaceChildren(stage);
+       addCardGlitch(stage);
+     }
    };
    let page=0;showPage(page);
    if(pages.length>1){
