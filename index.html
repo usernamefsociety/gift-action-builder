@@ -786,6 +786,13 @@ body.overlay .tile.image-mode .action-art{width:var(--action-image-size,80px)!im
 .rotator-stage .card-glitch-mask:before{background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.98) 3px 5px,transparent 5px 9px),repeating-linear-gradient(90deg,rgba(255,0,90,.9) 0 3px,transparent 3px 13px,rgba(0,235,255,.95) 13px 16px,transparent 16px 27px),linear-gradient(90deg,rgba(255,0,90,.95),rgba(255,255,255,.65) 48%,rgba(0,235,255,.98));mix-blend-mode:screen;animation:cardGlitchBars 1.34s steps(1,end) forwards}
 .rotator-stage .card-glitch-mask:after{background:repeating-linear-gradient(0deg,transparent 0 11px,rgba(255,255,255,.95) 11px 13px,transparent 13px 21px),linear-gradient(90deg,transparent 0 12%,rgba(255,0,90,.98) 12% 19%,transparent 19% 39%,rgba(0,235,255,.98) 39% 47%,transparent 47% 68%,rgba(255,255,255,.95) 68% 75%,transparent 75%);mix-blend-mode:color-dodge;animation:cardGlitchFlash 1.34s steps(1,end) forwards}
 .rotator-stage .tile.glitch-active .gift-art{transform-origin:center;animation:giftIconGlitch 1.34s steps(1,end) forwards;will-change:transform,filter}
+/* Real pixel displacement: duplicated artwork is warped by an SVG displacement map.
+   Each clone keeps the source PNG alpha, so distortion cannot spill outside its silhouette. */
+.rotator-stage .glitch-distort-image{position:absolute!important;display:block!important;margin:0!important;padding:0!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;object-fit:fill!important;pointer-events:none!important;z-index:18!important;filter:url(#rotatorGlitchDisplacement)!important;transform-origin:center!important;will-change:filter,transform;animation:glitchCloneJitter 1.34s steps(1,end) forwards!important}
+.rotator-stage .glitch-distort-image.is-gift{z-index:30!important;filter:url("#rotatorGlitchDisplacement")!important;-webkit-filter:url("#rotatorGlitchDisplacement")!important;animation:glitchGiftJitter 1.34s steps(1,end) forwards!important;mix-blend-mode:screen!important}
+@keyframes glitchCloneJitter{0%,100%{opacity:0;transform:translate(0,0)}7%,17%,29%,43%,55%,69%,82%{opacity:.95}12%{transform:translate(-3px,1px)}23%{transform:translate(4px,-1px)}37%{transform:translate(-5px,0)}49%{transform:translate(3px,2px)}63%{transform:translate(-4px,-1px)}76%{transform:translate(2px,0)}92%{opacity:.15}}
+@keyframes glitchGiftJitter{0%,100%{opacity:0;transform:translate(0,0)}7%,17%,29%,43%,55%,69%,82%{opacity:1}12%{transform:translate(-3px,1px) skewX(-8deg)}23%{transform:translate(4px,-1px) skewX(7deg)}37%{transform:translate(-4px,0) scale(1.05)}49%{transform:translate(3px,2px) skewX(-9deg)}63%{transform:translate(-3px,-1px)}76%{transform:translate(2px,0) skewX(6deg)}92%{opacity:.15}}
+
 @keyframes giftIconGlitch{0%,100%{transform:translate(0,0) scale(1);filter:none}7%{transform:translate(-3px,1px) skewX(-9deg) scale(1.06);filter:contrast(2.2) saturate(2.5) hue-rotate(70deg) drop-shadow(3px 0 #00eaff) drop-shadow(-3px 0 #ff245f)}14%{transform:translate(4px,-1px) skewX(8deg) scale(.96);filter:brightness(1.8) contrast(2.4) hue-rotate(-55deg)}23%{transform:translate(-2px,0) scale(1.08);filter:drop-shadow(4px 0 #00eaff) drop-shadow(-4px 0 #ff245f) saturate(3)}34%{transform:translate(3px,2px) skewX(-12deg);filter:contrast(2.5) hue-rotate(110deg)}46%{transform:translate(-4px,-1px) scale(1.04);filter:brightness(1.7) drop-shadow(3px 0 #ff245f) drop-shadow(-3px 0 #00eaff)}61%{transform:translate(2px,0) skewX(7deg);filter:contrast(2.2) saturate(2.8) hue-rotate(-80deg)}78%{transform:translate(-2px,1px) scale(1.03);filter:drop-shadow(2px 0 #00eaff) drop-shadow(-2px 0 #ff245f)}92%{transform:translate(1px,0);filter:brightness(1.3) contrast(1.5)}}
 
 .rotator-stage .card-glitch-text{position:absolute;z-index:20;pointer-events:none;white-space:pre-wrap;overflow:hidden;color:transparent;-webkit-text-fill-color:transparent;text-align:inherit;font:inherit;font-weight:inherit;line-height:inherit;text-shadow:none;opacity:0;mix-blend-mode:screen;animation:textGlitchPulse 1.34s steps(1,end) forwards}
@@ -6312,19 +6319,56 @@ function fillTicker(el,items){
      return stage;
    };
    const addCardGlitch=(stage)=>{
-     stage.querySelectorAll('.card-glitch-mask,.card-glitch-text').forEach(node=>node.remove());
+     stage.querySelectorAll('.card-glitch-mask,.card-glitch-text,.glitch-distort-image').forEach(node=>node.remove());
+     // SVG turbulence + displacement filter: unlike a colored overlay, this actually
+     // shifts the source pixels while preserving each image's transparent silhouette.
+     if(!document.getElementById('rotatorGlitchFilterDefs')){
+       const defs=document.createElementNS('http://www.w3.org/2000/svg','svg');
+       defs.setAttribute('id','rotatorGlitchFilterDefs');defs.setAttribute('width','0');defs.setAttribute('height','0');
+       defs.style.cssText='position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
+       defs.innerHTML='<defs><filter id="rotatorGlitchDisplacement" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.025 0.18" numOctaves="1" seed="8" result="noise"><animate attributeName="baseFrequency" dur="0.16s" values="0.025 0.18;0.11 0.025;0.012 0.28;0.085 0.06;0.025 0.18" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"><animate attributeName="scale" dur="0.18s" values="0;30;10;42;0;24;0" repeatCount="indefinite"/></feDisplacementMap></filter></defs>';
+       document.body.appendChild(defs);
+     }
+     const addDistortedClone=(tile,source,isGift=false)=>{
+       if(!source)return;
+       const rect=source.getBoundingClientRect(),tileRect=tile.getBoundingClientRect();
+       if(!rect.width||!rect.height)return;
+       const clone=source.cloneNode(true);clone.removeAttribute('id');
+       clone.classList.remove('glitch-active');clone.classList.add('glitch-distort-image');
+       if(isGift){
+         clone.classList.add('is-gift');
+         // Pin the clone to the exact image currently displayed (srcset/currentSrc can
+         // otherwise make a cloned icon resolve to a different or not-yet-loaded asset).
+         const renderedSrc=source.currentSrc||source.src||source.getAttribute('src');
+         if(renderedSrc){clone.removeAttribute('srcset');clone.removeAttribute('sizes');clone.src=renderedSrc;}
+         clone.alt='';clone.setAttribute('aria-hidden','true');
+       }
+       const cs=getComputedStyle(source);
+       Object.assign(clone.style,{position:'absolute',left:(rect.left-tileRect.left)+'px',top:(rect.top-tileRect.top)+'px',width:rect.width+'px',height:rect.height+'px',right:'auto',bottom:'auto',margin:'0',padding:'0',transform:'none',objectFit:cs.objectFit||'contain',opacity:'0',visibility:'visible',pointerEvents:'none',zIndex:isGift?'30':'18',filter:'url(#rotatorGlitchDisplacement)'});
+       if(isGift){
+         // A second explicit alpha mask keeps the gift distortion clipped to the
+         // transparent PNG/WebP silhouette even if the browser expands filter bounds.
+         const iconSrc=source.currentSrc||source.src;
+         if(iconSrc){clone.style.webkitMaskImage=`url("${iconSrc}")`;clone.style.maskImage=`url("${iconSrc}")`;clone.style.webkitMaskSize='100% 100%';clone.style.maskSize='100% 100%';clone.style.webkitMaskRepeat='no-repeat';clone.style.maskRepeat='no-repeat';}
+       }
+       tile.appendChild(clone);
+     };
      stage.querySelectorAll('.tile').forEach(tile=>{
        tile.classList.add('glitch-active');
        const panel=tile.querySelector('.panel-art');
        if(panel){
+         // Keep a faint chromatic edge, but the actual glitch comes from displaced pixels.
          const mask=document.createElement('span');mask.className='card-glitch-mask';
          const src=panel.currentSrc||panel.src;
          if(src){mask.style.webkitMaskImage=`url("${src}")`;mask.style.maskImage=`url("${src}")`;mask.style.webkitMaskSize='100% 100%';mask.style.maskSize='100% 100%';mask.style.webkitMaskRepeat='no-repeat';mask.style.maskRepeat='no-repeat';}
          tile.appendChild(mask);
+         addDistortedClone(tile,panel,false);
        }else{
          const mask=document.createElement('span');mask.className='card-glitch-mask';
          mask.style.borderRadius=getComputedStyle(tile).borderRadius||'10px';tile.appendChild(mask);
        }
+       const gift=tile.querySelector('.gift-art');
+       if(gift)addDistortedClone(tile,gift,true);
        const label=tile.querySelector('b');
        if(label){
          const rect=label.getBoundingClientRect(),tileRect=tile.getBoundingClientRect();
@@ -6335,38 +6379,59 @@ function fillTicker(el,items){
        }
      });
    };
-   const showPage=(index,withGlitch=false)=>{
+   const prepareStageImages=async(stage)=>{
+     // Decode the incoming artwork before it becomes visible. Otherwise CSS/SVG
+     // glitch animations can start while a gift image is still loading, so the
+     // icon appears clean for a few frames and only then seems to "catch up".
+     const images=Array.from(stage.querySelectorAll('img'));
+     await Promise.all(images.map(img=>{
+       if(typeof img.decode==='function'){
+         return img.decode().catch(()=>new Promise(resolve=>{
+           if(img.complete)return resolve();
+           img.addEventListener('load',resolve,{once:true});
+           img.addEventListener('error',resolve,{once:true});
+         }));
+       }
+       if(img.complete)return Promise.resolve();
+       return new Promise(resolve=>{
+         img.addEventListener('load',resolve,{once:true});
+         img.addEventListener('error',resolve,{once:true});
+       });
+     }));
+   };
+   const showPage=async(index,withGlitch=false)=>{
      const stage=buildStage(index);
      if(!withGlitch){
-       // Ordinary Dynamic List: smooth fade-out/fade-in only.
-       stage.classList.add('is-fading');
+       // Ordinary Dynamic List: use its own soft cross-fade. The Glitch branch
+       // below remains completely independent and keeps its original timing.
        const previous=el.querySelector('.rotator-stage');
-       const reveal=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>stage.classList.remove('is-fading')));
+       stage.classList.add('is-fading');
        if(previous){
          previous.classList.add('is-fading');
-         setTimeout(()=>{
-           if(!el.isConnected)return;
-           el.replaceChildren(stage);
-           reveal();
-         },1150);
-       }else{
-         el.replaceChildren(stage);
-         reveal();
+         await new Promise(resolve=>setTimeout(resolve,1150));
+         if(!el.isConnected)return;
        }
+       el.replaceChildren(stage);
+       requestAnimationFrame(()=>requestAnimationFrame(()=>stage.classList.remove('is-fading')));
        return;
      }
+     // Start decoding the next page immediately, during the outgoing glitch.
+     const imagesReady=prepareStageImages(stage);
      const old=el.querySelector('.rotator-stage');
      // No list-sized overlay: glitch pixels are restricted to each card's artwork
      // alpha mask and the independently glyph-clipped text effect.
      if(old){
        addCardGlitch(old);
-       setTimeout(()=>{
-         if(!el.isConnected)return;
-         el.replaceChildren(stage);
-         addCardGlitch(stage);
-         old.remove();
-       },560);
+       await new Promise(resolve=>setTimeout(resolve,560));
+       await imagesReady;
+       if(!el.isConnected)return;
+       el.replaceChildren(stage);
+       // The new page is already decoded, so all three glitch layers (panel,
+       // gift icon and text) begin on the same frame as the page replacement.
+       addCardGlitch(stage);
+       old.remove();
      }else{
+       await imagesReady;
        el.replaceChildren(stage);
        addCardGlitch(stage);
      }
