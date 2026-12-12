@@ -789,7 +789,7 @@ body.overlay .tile.image-mode .action-art{width:var(--action-image-size,80px)!im
 /* Real pixel displacement: duplicated artwork is warped by an SVG displacement map.
    Each clone keeps the source PNG alpha, so distortion cannot spill outside its silhouette. */
 .rotator-stage .glitch-distort-image{position:absolute!important;display:block!important;margin:0!important;padding:0!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;object-fit:fill!important;pointer-events:none!important;z-index:18!important;filter:url(#rotatorGlitchDisplacement)!important;transform-origin:center!important;will-change:filter,transform;animation:glitchCloneJitter 1.34s steps(1,end) forwards!important}
-.rotator-stage .glitch-distort-image.is-gift{z-index:19!important;animation:glitchGiftJitter 1.34s steps(1,end) forwards!important}
+.rotator-stage .glitch-distort-image.is-gift{z-index:30!important;filter:url("#rotatorGlitchDisplacement")!important;-webkit-filter:url("#rotatorGlitchDisplacement")!important;animation:glitchGiftJitter 1.34s steps(1,end) forwards!important;mix-blend-mode:screen!important}
 @keyframes glitchCloneJitter{0%,100%{opacity:0;transform:translate(0,0)}7%,17%,29%,43%,55%,69%,82%{opacity:.95}12%{transform:translate(-3px,1px)}23%{transform:translate(4px,-1px)}37%{transform:translate(-5px,0)}49%{transform:translate(3px,2px)}63%{transform:translate(-4px,-1px)}76%{transform:translate(2px,0)}92%{opacity:.15}}
 @keyframes glitchGiftJitter{0%,100%{opacity:0;transform:translate(0,0)}7%,17%,29%,43%,55%,69%,82%{opacity:1}12%{transform:translate(-3px,1px) skewX(-8deg)}23%{transform:translate(4px,-1px) skewX(7deg)}37%{transform:translate(-4px,0) scale(1.05)}49%{transform:translate(3px,2px) skewX(-9deg)}63%{transform:translate(-3px,-1px)}76%{transform:translate(2px,0) skewX(6deg)}92%{opacity:.15}}
 
@@ -6326,7 +6326,7 @@ function fillTicker(el,items){
        const defs=document.createElementNS('http://www.w3.org/2000/svg','svg');
        defs.setAttribute('id','rotatorGlitchFilterDefs');defs.setAttribute('width','0');defs.setAttribute('height','0');
        defs.style.cssText='position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
-       defs.innerHTML='<filter id="rotatorGlitchDisplacement" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.025 0.18" numOctaves="1" seed="8" result="noise"><animate attributeName="baseFrequency" dur="0.19s" values="0.025 0.18;0.09 0.035;0.015 0.24;0.07 0.08;0.025 0.18" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"><animate attributeName="scale" dur="0.22s" values="0;24;8;32;0;18;0" repeatCount="indefinite"/></feDisplacementMap></filter>';
+       defs.innerHTML='<defs><filter id="rotatorGlitchDisplacement" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.025 0.18" numOctaves="1" seed="8" result="noise"><animate attributeName="baseFrequency" dur="0.16s" values="0.025 0.18;0.11 0.025;0.012 0.28;0.085 0.06;0.025 0.18" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"><animate attributeName="scale" dur="0.18s" values="0;30;10;42;0;24;0" repeatCount="indefinite"/></feDisplacementMap></filter></defs>';
        document.body.appendChild(defs);
      }
      const addDistortedClone=(tile,source,isGift=false)=>{
@@ -6335,9 +6335,22 @@ function fillTicker(el,items){
        if(!rect.width||!rect.height)return;
        const clone=source.cloneNode(true);clone.removeAttribute('id');
        clone.classList.remove('glitch-active');clone.classList.add('glitch-distort-image');
-       if(isGift)clone.classList.add('is-gift');
+       if(isGift){
+         clone.classList.add('is-gift');
+         // Pin the clone to the exact image currently displayed (srcset/currentSrc can
+         // otherwise make a cloned icon resolve to a different or not-yet-loaded asset).
+         const renderedSrc=source.currentSrc||source.src||source.getAttribute('src');
+         if(renderedSrc){clone.removeAttribute('srcset');clone.removeAttribute('sizes');clone.src=renderedSrc;}
+         clone.alt='';clone.setAttribute('aria-hidden','true');
+       }
        const cs=getComputedStyle(source);
-       Object.assign(clone.style,{left:(rect.left-tileRect.left)+'px',top:(rect.top-tileRect.top)+'px',width:rect.width+'px',height:rect.height+'px',right:'auto',bottom:'auto',transform:'none',objectFit:cs.objectFit||'contain',opacity:'0'});
+       Object.assign(clone.style,{position:'absolute',left:(rect.left-tileRect.left)+'px',top:(rect.top-tileRect.top)+'px',width:rect.width+'px',height:rect.height+'px',right:'auto',bottom:'auto',margin:'0',padding:'0',transform:'none',objectFit:cs.objectFit||'contain',opacity:'0',visibility:'visible',pointerEvents:'none',zIndex:isGift?'30':'18',filter:'url(#rotatorGlitchDisplacement)'});
+       if(isGift){
+         // A second explicit alpha mask keeps the gift distortion clipped to the
+         // transparent PNG/WebP silhouette even if the browser expands filter bounds.
+         const iconSrc=source.currentSrc||source.src;
+         if(iconSrc){clone.style.webkitMaskImage=`url("${iconSrc}")`;clone.style.maskImage=`url("${iconSrc}")`;clone.style.webkitMaskSize='100% 100%';clone.style.maskSize='100% 100%';clone.style.webkitMaskRepeat='no-repeat';clone.style.maskRepeat='no-repeat';}
+       }
        tile.appendChild(clone);
      };
      stage.querySelectorAll('.tile').forEach(tile=>{
