@@ -6621,7 +6621,7 @@ const glassTintCache=new Map(),glassSourceImages=new Map(),glassLoadingSources=n
 function normalizeGlassColor(value){return /^#[0-9a-f]{6}$/i.test(value||'')?value.toLowerCase():'#6d83ff'}
 function getTintedGlass(color,source){
  color=normalizeGlassColor(color);source=source||PANEL_ART;
- const cacheKey=(source===TILE_ART?'tile':'glass')+'|'+color;
+ const cacheKey=(source===TILE_ART?'tile':source===CYBERPUNK_ART?'cyberpunk':'glass')+'|'+color;
  if(glassTintCache.has(cacheKey))return glassTintCache.get(cacheKey);
  let base=glassSourceImages.get(source);
  if(!base){
@@ -6660,11 +6660,11 @@ function getTintedGlass(color,source){
  return url;
 }
 function applyGlassTint(img){
- if(!img||!img.classList.contains('panel-art')||img.closest('.neon-tile,.cyberpunk-tile'))return;
+ if(!img||!img.classList.contains('panel-art')||img.closest('.neon-tile'))return;
  const tile=img.closest('.graphic-tile');
- const source=tile?.classList.contains('tile-style-tile')?TILE_ART:PANEL_ART;
+ const source=tile?.classList.contains('cyberpunk-tile')?CYBERPUNK_ART:tile?.classList.contains('tile-style-tile')?TILE_ART:PANEL_ART;
  const color=normalizeGlassColor(tile?.dataset.panelColor||state.settings.panelColor);
- const sourceKey=source===TILE_ART?'tile':'glass';
+ const sourceKey=source===TILE_ART?'tile':source===CYBERPUNK_ART?'cyberpunk':'glass';
  if(img.dataset.tintColor===color&&img.dataset.tintSource===sourceKey)return;
  const url=getTintedGlass(color,source);
  if(url){
