@@ -774,15 +774,32 @@ body.overlay .tile.image-mode .action-art{width:var(--action-image-size,80px)!im
 #randomizerCardPreview .tile.image-mode .gift-art{position:absolute!important;left:auto!important;right:8px!important;top:8px!important;width:var(--icon-size,64px)!important;height:var(--icon-size,64px)!important;max-width:none!important;max-height:none!important;object-fit:contain!important;z-index:3!important}
 #randomizerCardPreview .tile.image-mode b{position:absolute!important;left:50%!important;bottom:5px!important;top:auto!important;transform:translateX(-50%)!important;width:calc(100% - 12px)!important;max-width:calc(100% - 12px)!important;text-align:center!important;z-index:4!important}
 
-/* Dynamic list — Glitch transition */
-.rotator-glitch-overlay{position:absolute;inset:0;z-index:30;pointer-events:none;overflow:hidden;isolation:isolate;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,0) 0 3px,rgba(255,255,255,.34) 3px 4px),linear-gradient(90deg,rgba(255,0,80,.22),transparent 28%,rgba(0,220,255,.24) 72%,transparent);mix-blend-mode:screen;animation:rotatorGlitchFlash 1.18s steps(1,end) forwards}
-.rotator-glitch-overlay:before,.rotator-glitch-overlay:after{content:"";position:absolute;inset:-4%;pointer-events:none}
-.rotator-glitch-overlay:before{background:repeating-linear-gradient(0deg,transparent 0 13px,rgba(255,255,255,.8) 13px 16px,transparent 16px 27px),linear-gradient(90deg,transparent 0 12%,rgba(255,0,90,.8) 12% 18%,transparent 18% 43%,rgba(0,225,255,.8) 43% 50%,transparent 50% 78%,rgba(255,255,255,.7) 78% 83%,transparent 83%);clip-path:polygon(0 9%,100% 3%,100% 22%,0 29%,0 42%,100% 35%,100% 51%,0 58%,0 73%,100% 66%,100% 84%,0 91%);animation:rotatorGlitchSliceA 1.18s steps(1,end) forwards}
-.rotator-glitch-overlay:after{background:linear-gradient(90deg,rgba(0,240,255,.8),transparent 25%,rgba(255,0,90,.65) 60%,transparent);clip-path:polygon(0 18%,100% 12%,100% 29%,0 35%,0 61%,100% 54%,100% 69%,0 76%);animation:rotatorGlitchSliceB 1.18s steps(1,end) forwards}
-@keyframes rotatorGlitchFlash{0%{opacity:0;transform:translateX(0)}5%{opacity:1;transform:translateX(-5px)}12%{opacity:.22;transform:translateX(4px)}20%{opacity:.95;transform:translateX(-2px)}29%{opacity:.35;transform:translateX(7px)}39%{opacity:1;transform:translateX(-6px)}51%{opacity:.82;transform:translateX(3px)}63%{opacity:.28;transform:translateX(-2px)}74%{opacity:.9;transform:translateX(5px)}86%{opacity:.48;transform:translateX(-3px)}94%{opacity:.18;transform:translateX(1px)}100%{opacity:0;transform:translateX(0)}}
-@keyframes rotatorGlitchSliceA{0%,100%{transform:translate(0);filter:none}7%{transform:translate(-2%,4px);filter:contrast(2)}18%{transform:translate(3%,-7px)}27%{transform:translate(-4%,2px)}42%{transform:translate(2%,8px)}56%{transform:translate(-1%,-5px)}71%{transform:translate(4%,3px)}85%{transform:translate(-2%,-2px)}}
-@keyframes rotatorGlitchSliceB{0%,100%{transform:translate(0);opacity:0}10%{transform:translate(3%,-8px);opacity:1}24%{transform:translate(-4%,5px);opacity:.9}38%{transform:translate(2%,1px);opacity:.35}53%{transform:translate(-3%,-6px);opacity:1}68%{transform:translate(4%,7px);opacity:.8}82%{transform:translate(-1%,-2px);opacity:.35}}
-@media(prefers-reduced-motion:reduce){.rotator-glitch-overlay,.rotator-glitch-overlay:before,.rotator-glitch-overlay:after{animation-duration:.35s}}
+/* Dynamic list — detailed glitch transition, clipped to the card artwork silhouette */
+.rotator-glitch-overlay{position:absolute;inset:0;z-index:30;pointer-events:none;overflow:hidden;isolation:isolate;opacity:0;background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(255,255,255,.12) 2px 3px),linear-gradient(90deg,rgba(255,0,84,.16),transparent 35%,rgba(0,230,255,.2));mix-blend-mode:screen;animation:rotatorGlitchFlash 1.34s steps(1,end) forwards}
+.rotator-glitch-overlay:before,.rotator-glitch-overlay:after{content:"";position:absolute;inset:-3%;pointer-events:none}
+.rotator-glitch-overlay:before{background:repeating-linear-gradient(0deg,transparent 0 7px,rgba(255,255,255,.75) 7px 9px,transparent 9px 15px),repeating-linear-gradient(90deg,transparent 0 37px,rgba(0,235,255,.55) 37px 41px,transparent 41px 79px),linear-gradient(90deg,rgba(255,0,92,.8),transparent 24%,rgba(255,255,255,.6) 48%,transparent 68%,rgba(0,225,255,.8));clip-path:polygon(0 4%,100% 1%,100% 14%,0 19%,0 27%,100% 23%,100% 37%,0 42%,0 54%,100% 49%,100% 64%,0 70%,0 82%,100% 77%,100% 94%,0 100%);animation:rotatorGlitchSliceA 1.34s steps(1,end) forwards}
+.rotator-glitch-overlay:after{background:repeating-linear-gradient(0deg,transparent 0 18px,rgba(255,255,255,.45) 18px 20px,transparent 20px 31px),linear-gradient(90deg,transparent 0 8%,rgba(255,0,90,.9) 8% 13%,transparent 13% 31%,rgba(0,240,255,.9) 31% 37%,transparent 37% 63%,rgba(255,255,255,.8) 63% 68%,transparent 68%);clip-path:polygon(0 11%,100% 6%,100% 24%,0 30%,0 44%,100% 39%,100% 57%,0 63%,0 74%,100% 68%,100% 88%,0 94%);animation:rotatorGlitchSliceB 1.34s steps(1,end) forwards}
+/* Per-card effects use the exact alpha silhouette of the card's own panel-art image as a mask. */
+.rotator-stage .tile{position:relative}
+.rotator-stage .card-glitch-mask{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden;opacity:0;mix-blend-mode:screen;animation:cardGlitchPulse 1.34s steps(1,end) forwards}
+.rotator-stage .card-glitch-mask:before,.rotator-stage .card-glitch-mask:after{content:"";position:absolute;inset:-3%;}
+.rotator-stage .card-glitch-mask:before{background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(255,255,255,.7) 5px 7px,transparent 7px 12px),linear-gradient(90deg,rgba(255,0,90,.75),transparent 35%,rgba(0,235,255,.8));animation:cardGlitchBars 1.34s steps(1,end) forwards}
+.rotator-stage .card-glitch-mask:after{background:linear-gradient(90deg,transparent 0 18%,rgba(255,255,255,.9) 18% 22%,transparent 22% 48%,rgba(0,235,255,.9) 48% 53%,transparent 53% 77%,rgba(255,0,90,.85) 77% 82%,transparent 82%);animation:cardGlitchFlash 1.34s steps(1,end) forwards}
+.rotator-stage .card-glitch-text{position:absolute;z-index:20;pointer-events:none;white-space:pre-wrap;overflow:hidden;color:inherit;text-align:inherit;font:inherit;font-weight:inherit;line-height:inherit;text-shadow:inherit;opacity:0;mix-blend-mode:screen;animation:textGlitchPulse 1.34s steps(1,end) forwards}
+.rotator-stage .card-glitch-text:before,.rotator-stage .card-glitch-text:after{content:attr(data-glitch);position:absolute;inset:0;white-space:pre-wrap;overflow:hidden}
+.rotator-stage .card-glitch-text:before{color:#00eaff;transform:translateX(-2px);clip-path:inset(12% 0 62% 0);animation:textGlitchCyan 1.34s steps(1,end) forwards}
+.rotator-stage .card-glitch-text:after{color:#ff245f;transform:translateX(2px);clip-path:inset(58% 0 12% 0);animation:textGlitchRed 1.34s steps(1,end) forwards}
+@keyframes rotatorGlitchFlash{0%,100%{opacity:0;transform:translateX(0);filter:none}4%{opacity:.9;transform:translateX(-4px)}9%{opacity:.2;transform:translateX(5px)}15%{opacity:1;transform:translateX(-7px);filter:contrast(1.8)}22%{opacity:.35;transform:translateX(3px)}31%{opacity:.95;transform:translateX(-2px)}39%{opacity:.15;transform:translateX(6px)}48%{opacity:1;transform:translateX(-5px);filter:hue-rotate(35deg)}57%{opacity:.55;transform:translateX(2px)}66%{opacity:.95;transform:translateX(-3px)}76%{opacity:.25;transform:translateX(4px)}86%{opacity:.8;transform:translateX(-2px)}95%{opacity:.18;transform:translateX(1px)}}
+@keyframes rotatorGlitchSliceA{0%,100%{transform:translate(0);opacity:0}8%{transform:translate(-2%,5px);opacity:1}17%{transform:translate(3%,-8px);opacity:.8}28%{transform:translate(-4%,3px);opacity:1}41%{transform:translate(2%,9px);opacity:.35}53%{transform:translate(-1%,-6px);opacity:1}67%{transform:translate(4%,4px);opacity:.8}79%{transform:translate(-3%,-3px);opacity:1}91%{transform:translate(1%,2px);opacity:.3}}
+@keyframes rotatorGlitchSliceB{0%,100%{transform:translate(0);opacity:0}12%{transform:translate(3%,-8px);opacity:1}25%{transform:translate(-4%,5px);opacity:.9}37%{transform:translate(2%,1px);opacity:.25}51%{transform:translate(-3%,-7px);opacity:1}64%{transform:translate(4%,8px);opacity:.7}78%{transform:translate(-2%,-3px);opacity:1}90%{transform:translate(1%,2px);opacity:.2}}
+@keyframes cardGlitchPulse{0%,100%{opacity:0}7%,17%,29%,43%,55%,69%,82%{opacity:.95}12%,23%,37%,49%,63%,76%,92%{opacity:.15}}
+@keyframes cardGlitchBars{0%,100%{transform:translateX(0);filter:none}8%{transform:translate(-5px,2px);filter:contrast(2)}19%{transform:translate(7px,-3px)}31%{transform:translate(-9px,1px)}45%{transform:translate(4px,4px);filter:hue-rotate(80deg)}58%{transform:translate(-6px,-2px)}72%{transform:translate(8px,2px)}86%{transform:translate(-3px,-1px)}}
+@keyframes cardGlitchFlash{0%,100%{opacity:0}10%,32%,54%,76%{opacity:1}18%,41%,66%,89%{opacity:.1}}
+@keyframes textGlitchPulse{0%,100%{opacity:0;transform:translate(0)}8%,17%,29%,42%,56%,70%,84%{opacity:1}12%,23%,36%,49%,63%,77%,93%{opacity:.15}}
+@keyframes textGlitchCyan{0%,100%{transform:translateX(0);clip-path:inset(0 0 100% 0)}10%{transform:translate(-4px,-1px);clip-path:inset(8% 0 72% 0)}24%{transform:translate(5px,1px);clip-path:inset(36% 0 43% 0)}39%{transform:translate(-6px,0);clip-path:inset(62% 0 17% 0)}56%{transform:translate(4px,-1px);clip-path:inset(20% 0 60% 0)}73%{transform:translate(-3px,1px);clip-path:inset(48% 0 31% 0)}89%{transform:translate(2px,0);clip-path:inset(78% 0 4% 0)}}
+@keyframes textGlitchRed{0%,100%{transform:translateX(0);clip-path:inset(100% 0 0 0)}13%{transform:translate(4px,1px);clip-path:inset(68% 0 8% 0)}28%{transform:translate(-5px,-1px);clip-path:inset(18% 0 63% 0)}44%{transform:translate(6px,0);clip-path:inset(43% 0 35% 0)}61%{transform:translate(-4px,1px);clip-path:inset(5% 0 78% 0)}78%{transform:translate(3px,-1px);clip-path:inset(56% 0 22% 0)}}
+@media(prefers-reduced-motion:reduce){.rotator-glitch-overlay,.rotator-glitch-overlay:before,.rotator-glitch-overlay:after,.rotator-stage .card-glitch-mask,.rotator-stage .card-glitch-mask:before,.rotator-stage .card-glitch-mask:after,.rotator-stage .card-glitch-text,.rotator-stage .card-glitch-text:before,.rotator-stage .card-glitch-text:after{animation-duration:.35s}}
+
 
 </style><style id="randomizer-editor-layout">
 #randomizerCardPanel .randomizer-card-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:16px;align-items:start}
@@ -6291,24 +6308,49 @@ function fillTicker(el,items){
      }
      return stage;
    };
+   const addCardGlitch=(stage)=>{
+     stage.querySelectorAll('.card-glitch-mask,.card-glitch-text').forEach(node=>node.remove());
+     stage.querySelectorAll('.tile').forEach(tile=>{
+       const panel=tile.querySelector('.panel-art');
+       if(panel){
+         const mask=document.createElement('span');mask.className='card-glitch-mask';
+         const src=panel.currentSrc||panel.src;
+         if(src){mask.style.webkitMaskImage=`url("${src}")`;mask.style.maskImage=`url("${src}")`;mask.style.webkitMaskSize='100% 100%';mask.style.maskSize='100% 100%';mask.style.webkitMaskRepeat='no-repeat';mask.style.maskRepeat='no-repeat';}
+         tile.appendChild(mask);
+       }else{
+         const mask=document.createElement('span');mask.className='card-glitch-mask';
+         mask.style.borderRadius=getComputedStyle(tile).borderRadius||'10px';tile.appendChild(mask);
+       }
+       const label=tile.querySelector('b');
+       if(label){
+         const rect=label.getBoundingClientRect(),tileRect=tile.getBoundingClientRect();
+         const ghost=document.createElement('span');ghost.className='card-glitch-text';ghost.textContent=label.textContent;ghost.setAttribute('data-glitch',label.textContent);
+         const cs=getComputedStyle(label);
+         Object.assign(ghost.style,{left:(rect.left-tileRect.left)+'px',top:(rect.top-tileRect.top)+'px',width:rect.width+'px',height:rect.height+'px',fontFamily:cs.fontFamily,fontSize:cs.fontSize,fontWeight:cs.fontWeight,lineHeight:cs.lineHeight,textAlign:cs.textAlign,color:cs.color,textShadow:cs.textShadow});
+         tile.appendChild(ghost);
+       }
+     });
+   };
    const showPage=(index,withGlitch=false)=>{
      const stage=buildStage(index);
      if(!withGlitch){el.replaceChildren(stage);return;}
      const old=el.querySelector('.rotator-stage');
      const overlay=document.createElement('div');overlay.className='rotator-glitch-overlay';
      if(old)el.replaceChildren(old,overlay);else el.replaceChildren(stage,overlay);
-     // Swap the list while the glitch layer is at peak intensity.
+     // Apply detailed distortion to each card's actual artwork silhouette and to its text independently.
+     if(old)addCardGlitch(old);
+     // Swap under the strongest interference; the incoming list is ready before the mask clears.
      setTimeout(()=>{
        if(!el.isConnected)return;
-       if(overlay.parentNode===el){el.insertBefore(stage,overlay);if(old&&old!==stage)old.remove();}
-     },470);
+       if(overlay.parentNode===el){el.insertBefore(stage,overlay);addCardGlitch(stage);if(old&&old!==stage)old.remove();}
+     },560);
      overlay.addEventListener('animationend',()=>overlay.remove(),{once:true});
-     setTimeout(()=>{if(overlay.isConnected)overlay.remove()},1350);
+     setTimeout(()=>{if(overlay.isConnected)overlay.remove()},1500);
    };
    let page=0;showPage(page);
    if(pages.length>1){
      const duration=Math.max(2,Number(state.settings.rowDuration)||5)*1000;
-     const transitionMs=1150;
+     const transitionMs=1320;
      el._rotateTimer=setInterval(()=>{page=(page+1)%pages.length;showPage(page,glitchMode)},duration+transitionMs);
    }
    return;
