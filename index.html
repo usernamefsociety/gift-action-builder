@@ -773,6 +773,17 @@ body.vertical-overlay.ticker-selected #app .preview{
 body.overlay .tile.image-mode .action-art{width:var(--action-image-size,80px)!important;height:var(--action-image-size,80px)!important;max-width:none!important;max-height:none!important;object-fit:contain!important}\n#randomizerCardPreview .tile.image-mode .action-art{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:var(--action-image-size,80px)!important;height:var(--action-image-size,80px)!important;max-width:none!important;max-height:none!important;object-fit:contain!important;z-index:2!important}
 #randomizerCardPreview .tile.image-mode .gift-art{position:absolute!important;left:auto!important;right:8px!important;top:8px!important;width:var(--icon-size,64px)!important;height:var(--icon-size,64px)!important;max-width:none!important;max-height:none!important;object-fit:contain!important;z-index:3!important}
 #randomizerCardPreview .tile.image-mode b{position:absolute!important;left:50%!important;bottom:5px!important;top:auto!important;transform:translateX(-50%)!important;width:calc(100% - 12px)!important;max-width:calc(100% - 12px)!important;text-align:center!important;z-index:4!important}
+
+/* Dynamic list — Glitch transition */
+.rotator-glitch-overlay{position:absolute;inset:0;z-index:30;pointer-events:none;overflow:hidden;isolation:isolate;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,0) 0 3px,rgba(255,255,255,.34) 3px 4px),linear-gradient(90deg,rgba(255,0,80,.22),transparent 28%,rgba(0,220,255,.24) 72%,transparent);mix-blend-mode:screen;animation:rotatorGlitchFlash 1.18s steps(1,end) forwards}
+.rotator-glitch-overlay:before,.rotator-glitch-overlay:after{content:"";position:absolute;inset:-4%;pointer-events:none}
+.rotator-glitch-overlay:before{background:repeating-linear-gradient(0deg,transparent 0 13px,rgba(255,255,255,.8) 13px 16px,transparent 16px 27px),linear-gradient(90deg,transparent 0 12%,rgba(255,0,90,.8) 12% 18%,transparent 18% 43%,rgba(0,225,255,.8) 43% 50%,transparent 50% 78%,rgba(255,255,255,.7) 78% 83%,transparent 83%);clip-path:polygon(0 9%,100% 3%,100% 22%,0 29%,0 42%,100% 35%,100% 51%,0 58%,0 73%,100% 66%,100% 84%,0 91%);animation:rotatorGlitchSliceA 1.18s steps(1,end) forwards}
+.rotator-glitch-overlay:after{background:linear-gradient(90deg,rgba(0,240,255,.8),transparent 25%,rgba(255,0,90,.65) 60%,transparent);clip-path:polygon(0 18%,100% 12%,100% 29%,0 35%,0 61%,100% 54%,100% 69%,0 76%);animation:rotatorGlitchSliceB 1.18s steps(1,end) forwards}
+@keyframes rotatorGlitchFlash{0%{opacity:0;transform:translateX(0)}5%{opacity:1;transform:translateX(-5px)}12%{opacity:.22;transform:translateX(4px)}20%{opacity:.95;transform:translateX(-2px)}29%{opacity:.35;transform:translateX(7px)}39%{opacity:1;transform:translateX(-6px)}51%{opacity:.82;transform:translateX(3px)}63%{opacity:.28;transform:translateX(-2px)}74%{opacity:.9;transform:translateX(5px)}86%{opacity:.48;transform:translateX(-3px)}94%{opacity:.18;transform:translateX(1px)}100%{opacity:0;transform:translateX(0)}}
+@keyframes rotatorGlitchSliceA{0%,100%{transform:translate(0);filter:none}7%{transform:translate(-2%,4px);filter:contrast(2)}18%{transform:translate(3%,-7px)}27%{transform:translate(-4%,2px)}42%{transform:translate(2%,8px)}56%{transform:translate(-1%,-5px)}71%{transform:translate(4%,3px)}85%{transform:translate(-2%,-2px)}}
+@keyframes rotatorGlitchSliceB{0%,100%{transform:translate(0);opacity:0}10%{transform:translate(3%,-8px);opacity:1}24%{transform:translate(-4%,5px);opacity:.9}38%{transform:translate(2%,1px);opacity:.35}53%{transform:translate(-3%,-6px);opacity:1}68%{transform:translate(4%,7px);opacity:.8}82%{transform:translate(-1%,-2px);opacity:.35}}
+@media(prefers-reduced-motion:reduce){.rotator-glitch-overlay,.rotator-glitch-overlay:before,.rotator-glitch-overlay:after{animation-duration:.35s}}
+
 </style><style id="randomizer-editor-layout">
 #randomizerCardPanel .randomizer-card-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:16px;align-items:start}
 #randomizerCardPanel .randomizer-card-gift-select{min-width:0}
@@ -1004,7 +1015,7 @@ body.overlay #randomizerWaitCard .tile.image-mode>b{
   <details class="overlay-settings-group" open>
     <summary><span class="group-icon">▦</span>Тип и расположение</summary>
     <div class="formgrid">
-      <div class="field"><label>Стиль Overlay</label><select id="overlayStyle"><option value="ticker">Бегущая строка</option><option value="rotator">Динамический список</option><option value="grid">Сетка</option></select></div>
+      <div class="field"><label>Стиль Overlay</label><select id="overlayStyle"><option value="ticker">Бегущая строка</option><option value="rotator">Динамический список</option><option value="rotator-glitch">Динамический список — Глитч</option><option value="grid">Сетка</option></select></div>
       <div class="field orientation-setting"><label>Ориентация Overlay</label><select id="overlayOrientation"><option value="horizontal">Горизонтальная</option><option value="vertical">Вертикальная</option></select></div>
     </div>
   </details>
@@ -5748,7 +5759,7 @@ async function refreshLicense(){
  }
  if(currentUser&&!isPro()){
   if(state.settings.cardStyle==='graphic'||state.settings.cardStyle==='cyberpunk'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='8bit'||state.settings.cardStyle==='scrolls')state.settings.cardStyle='standard';
-  if(state.settings.overlayStyle==='rotator')state.settings.overlayStyle='ticker';
+  if(['rotator','rotator-glitch'].includes(state.settings.overlayStyle))state.settings.overlayStyle='ticker';
  }
  updatePlanUi();
  if(!isPro()&&document.getElementById('randomizer')&&!document.getElementById('randomizer').classList.contains('hidden'))switchTab('builder');
@@ -5767,7 +5778,7 @@ function updatePlanUi(){
 function applyPlanLocks(){
  const pro=isPro(),card=$('cardStyle'),overlay=$('overlayStyle'),imageMode=$('imageMode');
  if(card){for(const [value,label] of [['graphic','Жидкое Стекло'],['cyberpunk','Киберпанк'],['tile','Плитка'],['8bit','8-bit'],['scrolls','Свитки']]){const opt=card.querySelector(`option[value="${value}"]`);if(opt){opt.disabled=!pro;opt.textContent=pro?label:label+' · PRO'}}}
- if(overlay){const opt=overlay.querySelector('option[value="rotator"]');if(opt){opt.disabled=!pro;opt.textContent=pro?'Динамический список':'Динамический список · PRO'}}
+ if(overlay){for(const value of ['rotator','rotator-glitch']){const opt=overlay.querySelector(`option[value="${value}"]`);if(opt){opt.disabled=!pro;opt.textContent=pro?(value==='rotator'?'Динамический список':'Динамический список — Глитч'):(value==='rotator'?'Динамический список · PRO':'Динамический список — Глитч · PRO')}}}
  if(imageMode){const opt=imageMode.querySelector('option[value="on"]');if(opt){opt.disabled=!pro;opt.textContent=pro?'С изображениями':'С изображениями · PRO'}}
  if(!pro&&state.settings?.imageMode==='on'){
   state.settings.imageMode='off';
@@ -6244,7 +6255,7 @@ function fillTicker(el,items){
    el.innerHTML='<div class="empty">Добавь действия, чтобы увидеть Overlay</div>';
    return;
  }
- if(state.settings.overlayStyle==='rotator'){
+ if(['rotator','rotator-glitch'].includes(state.settings.overlayStyle)){
    const parser=document.createElement('div');
    parser.innerHTML=items;
    const cards=Array.from(parser.children).filter(node=>node.classList.contains('tile'));
@@ -6261,50 +6272,44 @@ function fillTicker(el,items){
      ? (Number(state.settings.panelWidth)||150)
      : Math.max((Number(state.settings.iconSize)||64)+20,100);
    el.style.setProperty('--rotator-card-width',rotatorCardWidth+'px');
-   const showPage=(index)=>{
-     const mountStage=()=>{
-       el.innerHTML=`<div class="rotator-stage is-fading">${pages[index]}</div>`;
-       const stage=el.querySelector('.rotator-stage');
-       if(!stage)return;
-       if(vertical){
-         stage.style.display='flex';
-         stage.style.flexDirection='column';
-         stage.style.flexWrap='nowrap';
-         stage.style.alignItems='center';
-         stage.style.justifyContent='flex-start';
-         stage.style.width='100%';
-         stage.style.height='auto';
-         stage.style.maxHeight='none';
-         stage.style.minHeight='0';
-         stage.style.overflow='visible';
-         stage.querySelectorAll('.tile').forEach(tile=>{
-           tile.style.flex='0 0 auto';
-           tile.style.width=(state.settings.cardStyle==='graphic'||state.settings.cardStyle==='cyberpunk'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='8bit'||state.settings.cardStyle==='scrolls')
-             ? (Number(state.settings.panelWidth)||150)+'px'
-             : 'auto';
-           tile.style.maxWidth='100%';
-           tile.style.minWidth='0';
-           tile.style.overflow='visible';
-         });
-       }else{
-         stage.style.display='grid';
-         stage.style.gridTemplateColumns=`repeat(${perPage},minmax(0,1fr))`;
-         stage.style.width='100%';
-         stage.style.height='auto';
-       }
-       requestAnimationFrame(()=>requestAnimationFrame(()=>stage.classList.remove('is-fading')));
-     };
+   const glitchMode=state.settings.overlayStyle==='rotator-glitch';
+   const buildStage=(index)=>{
+     const stage=document.createElement('div');
+     stage.className='rotator-stage is-visible';
+     stage.innerHTML=pages[index];
+     if(vertical){
+       stage.style.display='flex';stage.style.flexDirection='column';stage.style.flexWrap='nowrap';
+       stage.style.alignItems='center';stage.style.justifyContent='flex-start';stage.style.width='100%';
+       stage.style.height='auto';stage.style.maxHeight='none';stage.style.minHeight='0';stage.style.overflow='visible';
+       stage.querySelectorAll('.tile').forEach(tile=>{
+         tile.style.flex='0 0 auto';
+         tile.style.width=(state.settings.cardStyle==='graphic'||state.settings.cardStyle==='cyberpunk'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='8bit'||state.settings.cardStyle==='scrolls')?(Number(state.settings.panelWidth)||150)+'px':'auto';
+         tile.style.maxWidth='100%';tile.style.minWidth='0';tile.style.overflow='visible';
+       });
+     }else{
+       stage.style.display='grid';stage.style.gridTemplateColumns=`repeat(${perPage},minmax(0,1fr))`;stage.style.width='100%';stage.style.height='auto';
+     }
+     return stage;
+   };
+   const showPage=(index,withGlitch=false)=>{
+     const stage=buildStage(index);
+     if(!withGlitch){el.replaceChildren(stage);return;}
      const old=el.querySelector('.rotator-stage');
-     if(old){
-       old.classList.add('is-fading');
-       setTimeout(()=>{if(el.isConnected)mountStage()},1150);
-     }else mountStage();
+     const overlay=document.createElement('div');overlay.className='rotator-glitch-overlay';
+     if(old)el.replaceChildren(old,overlay);else el.replaceChildren(stage,overlay);
+     // Swap the list while the glitch layer is at peak intensity.
+     setTimeout(()=>{
+       if(!el.isConnected)return;
+       if(overlay.parentNode===el){el.insertBefore(stage,overlay);if(old&&old!==stage)old.remove();}
+     },470);
+     overlay.addEventListener('animationend',()=>overlay.remove(),{once:true});
+     setTimeout(()=>{if(overlay.isConnected)overlay.remove()},1350);
    };
    let page=0;showPage(page);
    if(pages.length>1){
      const duration=Math.max(2,Number(state.settings.rowDuration)||5)*1000;
      const transitionMs=1150;
-     el._rotateTimer=setInterval(()=>{page=(page+1)%pages.length;showPage(page)},duration+transitionMs);
+     el._rotateTimer=setInterval(()=>{page=(page+1)%pages.length;showPage(page,glitchMode)},duration+transitionMs);
    }
    return;
  }
@@ -6995,13 +7000,13 @@ $('setList').addEventListener('click',async e=>{
 $('exportBtn').onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.href=u;a.download='gift-actions.json';a.click();URL.revokeObjectURL(u)};
 $('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.sets))throw Error();state=x;persist();render();toast('Наборы импортированы')}catch{alert('Не удалось импортировать файл')}e.target.value=''};
 $('refreshPreview').onclick=()=>{renderTicker();toast('Предпросмотр обновлён')};
-function syncControls(){applyPlanLocks();for(const [id,key,suffix] of [['iconSize','iconSize',' px'],['textSize','textSize',' px'],['textOffset','textOffset',' px'],['speed','speed',' сек'],['spacing','spacing',' px'],['rowCount','rowCount',''],['rowDuration','rowDuration',' сек'],['panelWidth','panelWidth',' px'],['panelHeight','panelHeight',' px'],['gridColumns','gridColumns',''],['gridColumnGap','gridColumnGap',' px'],['gridRowGap','gridRowGap',' px'],['giftPosX','giftPosX',' px'],['giftPosY','giftPosY',' px'],['actionImageSize','actionImageSize',' px'],['actionImagePosX','actionImagePosX',' px'],['actionImagePosY','actionImagePosY',' px']]){if($(id)){$(id).value=state.settings[key]??({textOffset:0,rowCount:5,rowDuration:5,panelWidth:150,panelHeight:126,gridColumns:5,gridColumnGap:22,gridRowGap:22}[key]??0);const label={iconSize:'iconVal',textSize:'textVal',textOffset:'textOffsetVal',speed:'speedVal',spacing:'gapVal',rowCount:'rowCountVal',rowDuration:'rowDurationVal',panelWidth:'panelWidthVal',panelHeight:'panelHeightVal',gridColumns:'gridColumnsVal',gridColumnGap:'gridColumnGapVal',gridRowGap:'gridRowGapVal',giftPosX:'giftPosXVal',giftPosY:'giftPosYVal',actionImageSize:'actionImageSizeVal',actionImagePosX:'actionImagePosXVal',actionImagePosY:'actionImagePosYVal'}[id];if($(label))$(label).textContent=$(id).value+suffix}}$('fontFamily').value=state.settings.fontFamily||'Inter, sans-serif';$('textOutline').value=String(state.settings.textOutline||0);$('textColor').value=state.settings.textColor||'#ffffff';$('textOutlineColor').value=state.settings.textOutlineColor||'#000000';$('giftGlow').value=state.settings.giftGlow?'on':'off';$('giftGlowColor').value=state.settings.giftGlowColor||'#ffffff';$('overlayStyle').value=state.settings.overlayStyle||'ticker';if($('overlayOrientation'))$('overlayOrientation').value=state.settings.overlayOrientation||'horizontal';$('cardStyle').value=state.settings.cardStyle||'standard';$('panelColor').value=state.settings.panelColor||'#6d83ff';$('imageMode').value=state.settings.imageMode||'off';$('showCaption').value=state.settings.showCaption===false?'off':'on';$('showGiftIcon').value=state.settings.showGiftIcon===false?'off':'on';$('giftPosX').value=state.settings.giftPosX??0;$('giftPosY').value=state.settings.giftPosY??0;document.body.classList.toggle('rotator-selected',state.settings.overlayStyle==='rotator');document.body.classList.toggle('grid-selected',state.settings.overlayStyle==='grid');document.body.classList.toggle('ticker-selected',state.settings.overlayStyle==='ticker');document.body.classList.toggle('vertical-overlay',state.settings.overlayOrientation==='vertical');
+function syncControls(){applyPlanLocks();for(const [id,key,suffix] of [['iconSize','iconSize',' px'],['textSize','textSize',' px'],['textOffset','textOffset',' px'],['speed','speed',' сек'],['spacing','spacing',' px'],['rowCount','rowCount',''],['rowDuration','rowDuration',' сек'],['panelWidth','panelWidth',' px'],['panelHeight','panelHeight',' px'],['gridColumns','gridColumns',''],['gridColumnGap','gridColumnGap',' px'],['gridRowGap','gridRowGap',' px'],['giftPosX','giftPosX',' px'],['giftPosY','giftPosY',' px'],['actionImageSize','actionImageSize',' px'],['actionImagePosX','actionImagePosX',' px'],['actionImagePosY','actionImagePosY',' px']]){if($(id)){$(id).value=state.settings[key]??({textOffset:0,rowCount:5,rowDuration:5,panelWidth:150,panelHeight:126,gridColumns:5,gridColumnGap:22,gridRowGap:22}[key]??0);const label={iconSize:'iconVal',textSize:'textVal',textOffset:'textOffsetVal',speed:'speedVal',spacing:'gapVal',rowCount:'rowCountVal',rowDuration:'rowDurationVal',panelWidth:'panelWidthVal',panelHeight:'panelHeightVal',gridColumns:'gridColumnsVal',gridColumnGap:'gridColumnGapVal',gridRowGap:'gridRowGapVal',giftPosX:'giftPosXVal',giftPosY:'giftPosYVal',actionImageSize:'actionImageSizeVal',actionImagePosX:'actionImagePosXVal',actionImagePosY:'actionImagePosYVal'}[id];if($(label))$(label).textContent=$(id).value+suffix}}$('fontFamily').value=state.settings.fontFamily||'Inter, sans-serif';$('textOutline').value=String(state.settings.textOutline||0);$('textColor').value=state.settings.textColor||'#ffffff';$('textOutlineColor').value=state.settings.textOutlineColor||'#000000';$('giftGlow').value=state.settings.giftGlow?'on':'off';$('giftGlowColor').value=state.settings.giftGlowColor||'#ffffff';$('overlayStyle').value=state.settings.overlayStyle||'ticker';if($('overlayOrientation'))$('overlayOrientation').value=state.settings.overlayOrientation||'horizontal';$('cardStyle').value=state.settings.cardStyle||'standard';$('panelColor').value=state.settings.panelColor||'#6d83ff';$('imageMode').value=state.settings.imageMode||'off';$('showCaption').value=state.settings.showCaption===false?'off':'on';$('showGiftIcon').value=state.settings.showGiftIcon===false?'off':'on';$('giftPosX').value=state.settings.giftPosX??0;$('giftPosY').value=state.settings.giftPosY??0;document.body.classList.toggle('rotator-selected',['rotator','rotator-glitch'].includes(state.settings.overlayStyle));document.body.classList.toggle('grid-selected',state.settings.overlayStyle==='grid');document.body.classList.toggle('ticker-selected',state.settings.overlayStyle==='ticker');document.body.classList.toggle('vertical-overlay',state.settings.overlayOrientation==='vertical');
    document.body.classList.toggle('images-enabled',state.settings.imageMode==='on');document.body.classList.toggle('graphic-cards',state.settings.cardStyle==='graphic'||state.settings.cardStyle==='cyberpunk'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='8bit'||state.settings.cardStyle==='scrolls');document.body.classList.toggle('panel-cards',state.settings.cardStyle==='graphic'||state.settings.cardStyle==='cyberpunk'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='8bit'||state.settings.cardStyle==='scrolls'||state.settings.cardStyle==='neon')}
 // Lightweight preview updates: visual sliders only touch CSS variables on existing DOM.
 let previewFrame=0, previewNeedsRebuild=false;
 function syncOverlayModeClasses(){
  const style=state.settings.overlayStyle||'ticker';
- document.body.classList.toggle('rotator-selected',style==='rotator');
+ document.body.classList.toggle('rotator-selected',['rotator','rotator-glitch'].includes(style));
  document.body.classList.toggle('grid-selected',style==='grid');
  document.body.classList.toggle('ticker-selected',style==='ticker');
  document.body.classList.toggle('vertical-overlay',state.settings.overlayOrientation==='vertical');
@@ -7055,7 +7060,7 @@ $('rowCount').oninput=()=>schedulePreview(true);
 $('rowDuration').oninput=()=>schedulePreview(true);
 $('fontFamily').onchange=()=>schedulePreview(false);
 $('textOutline').onchange=()=>schedulePreview(false);$('giftGlow').onchange=()=>schedulePreview(false);
-$('overlayStyle').onchange=()=>{if(!isPro()&&$('overlayStyle').value==='rotator'){$('overlayStyle').value='ticker';toast('Динамический список доступен только в PRO')}schedulePreview(true)};
+$('overlayStyle').onchange=()=>{if(!isPro()&&['rotator','rotator-glitch'].includes($('overlayStyle').value)){$('overlayStyle').value='ticker';toast('Динамический список доступен только в PRO')}schedulePreview(true)};
 $('overlayOrientation').onchange=()=>schedulePreview(true);
 $('cardStyle').onchange=()=>{if(!isPro()&&['graphic','cyberpunk','8bit'].includes($('cardStyle').value)){$('cardStyle').value='standard';toast('Жидкое Стекло, Киберпанк и 8-bit доступны только в PRO')}schedulePreview(true)};
 $('imageMode').onchange=()=>{if(!isPro()&&$('imageMode').value==='on'){$('imageMode').value='off';toast('Режим «С изображениями» доступен только в PRO')}schedulePreview(true)};
