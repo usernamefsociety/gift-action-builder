@@ -6379,21 +6379,46 @@ function fillTicker(el,items){
        }
      });
    };
-   const showPage=(index,withGlitch=false)=>{
+   const prepareStageImages=async(stage)=>{
+     // Decode the incoming artwork before it becomes visible. Otherwise CSS/SVG
+     // glitch animations can start while a gift image is still loading, so the
+     // icon appears clean for a few frames and only then seems to "catch up".
+     const images=Array.from(stage.querySelectorAll('img'));
+     await Promise.all(images.map(img=>{
+       if(typeof img.decode==='function'){
+         return img.decode().catch(()=>new Promise(resolve=>{
+           if(img.complete)return resolve();
+           img.addEventListener('load',resolve,{once:true});
+           img.addEventListener('error',resolve,{once:true});
+         }));
+       }
+       if(img.complete)return Promise.resolve();
+       return new Promise(resolve=>{
+         img.addEventListener('load',resolve,{once:true});
+         img.addEventListener('error',resolve,{once:true});
+       });
+     }));
+   };
+   const showPage=async(index,withGlitch=false)=>{
      const stage=buildStage(index);
      if(!withGlitch){el.replaceChildren(stage);return;}
+     // Start decoding the next page immediately, during the outgoing glitch.
+     const imagesReady=prepareStageImages(stage);
      const old=el.querySelector('.rotator-stage');
      // No list-sized overlay: glitch pixels are restricted to each card's artwork
      // alpha mask and the independently glyph-clipped text effect.
      if(old){
        addCardGlitch(old);
-       setTimeout(()=>{
-         if(!el.isConnected)return;
-         el.replaceChildren(stage);
-         addCardGlitch(stage);
-         old.remove();
-       },560);
+       await new Promise(resolve=>setTimeout(resolve,560));
+       await imagesReady;
+       if(!el.isConnected)return;
+       el.replaceChildren(stage);
+       // The new page is already decoded, so all three glitch layers (panel,
+       // gift icon and text) begin on the same frame as the page replacement.
+       addCardGlitch(stage);
+       old.remove();
      }else{
+       await imagesReady;
        el.replaceChildren(stage);
        addCardGlitch(stage);
      }
