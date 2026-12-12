@@ -6338,8 +6338,7 @@ function fillTicker(el,items){
    const showPage=(index,withGlitch=false)=>{
      const stage=buildStage(index);
      if(!withGlitch){
-       // Restore the original smooth cross-fade used by the ordinary Dynamic List.
-       // Keep this path separate so the Glitch variant retains its own timing/effects.
+       // Ordinary Dynamic List: smooth fade-out/fade-in only.
        stage.classList.add('is-fading');
        const previous=el.querySelector('.rotator-stage');
        const reveal=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>stage.classList.remove('is-fading')));
