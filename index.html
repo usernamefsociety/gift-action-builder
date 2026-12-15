@@ -6498,11 +6498,19 @@ function fillTicker(el,items){
 function renderTicker(){const el=$('previewTicker');fillTicker(el,tickerMarkup());startTickerAccent()}
 let tickerAccentFrame=0;
 let tickerAccentLastFrame=0;
+let tickerAccentPauseTimer=0;
+let tickerAccentPaused=false;
+let tickerAccentPauseArmed=true;
 const tickerAccentScales=new WeakMap();
 function startTickerAccent(){
  if(tickerAccentFrame){cancelAnimationFrame(tickerAccentFrame);tickerAccentFrame=0}
  const tick=(now)=>{
-  if(!document.body.classList.contains('ticker-accent-selected')){tickerAccentLastFrame=0;return;}
+  if(!document.body.classList.contains('ticker-accent-selected')){
+   tickerAccentLastFrame=0;
+   if(tickerAccentPauseTimer){clearTimeout(tickerAccentPauseTimer);tickerAccentPauseTimer=0}
+   tickerAccentPaused=false;tickerAccentPauseArmed=true;
+   return;
+  }
   const dt=tickerAccentLastFrame?Math.min(50,now-tickerAccentLastFrame):16.67;
   tickerAccentLastFrame=now;
   const smoothing=1-Math.exp(-dt/90);
@@ -6511,11 +6519,9 @@ function startTickerAccent(){
    const wrap=ticker.parentElement,vertical=document.body.classList.contains('vertical-overlay');
    const bounds=wrap.getBoundingClientRect(),center=vertical?bounds.top+bounds.height/2:bounds.left+bounds.width/2;
    const reach=Math.max(1,(vertical?bounds.height:bounds.width)*.52);
+   let atMaximum=false;
    ticker.querySelectorAll('.tile').forEach(tile=>{
-    /* The center of a center-scaled element stays fixed; use the visual rect center.
-       Using left/top plus the unscaled size makes the measured center drift and causes flicker. */
     const r=tile.getBoundingClientRect();
-    /* A center-origin scale keeps the visual center fixed; avoid left/top edge measurements. */
     const tileCenter=vertical?(r.top+r.bottom)/2:(r.left+r.right)/2;
     const proximity=Math.max(0,1-Math.abs(tileCenter-center)/reach);
     const target=1+0.6*proximity*proximity;
@@ -6523,8 +6529,27 @@ function startTickerAccent(){
     const scale=current+(target-current)*smoothing;
     tickerAccentScales.set(tile,scale);
     tile.style.scale=scale.toFixed(4);
-    tile.classList.toggle('accent-center',proximity>.92);
+    tile.classList.toggle('accent-center',proximity>.985);
+    if(proximity>=.985)atMaximum=true;
    });
+
+   /* Pause the existing CSS animation in place: animation-play-state preserves its
+      currentTime, unlike setting animation to none or rebuilding the ticker. */
+   if(atMaximum&&tickerAccentPauseArmed&&!tickerAccentPaused){
+    tickerAccentPauseArmed=false;
+    tickerAccentPaused=true;
+    ticker.style.animationPlayState='paused';
+    tickerAccentPauseTimer=setTimeout(()=>{
+     tickerAccentPauseTimer=0;
+     const currentTicker=document.querySelector('body.overlay #liveTicker')||document.querySelector('#previewTicker');
+     if(currentTicker&&document.body.classList.contains('ticker-accent-selected')){
+      currentTicker.style.animationPlayState='running';
+     }
+     tickerAccentPaused=false;
+    },500);
+   }else if(!atMaximum&&!tickerAccentPaused){
+    tickerAccentPauseArmed=true;
+   }
   }
   tickerAccentFrame=requestAnimationFrame(tick);
  };
