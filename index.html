@@ -8601,3 +8601,42 @@ body.overlay #randomizerWaitCard .tile:not(.image-mode){overflow:visible!importa
   }
 }
 </style>
+
+
+<style id="gifttrigger-randomizer-chevron-match-builder">
+/* Exact same chevron glyph and open/closed rotation as the action-builder groups. */
+details.randomizer-fold>summary{
+  list-style:none!important;
+}
+details.randomizer-fold>summary::-webkit-details-marker{
+  display:none!important;
+}
+details.randomizer-fold>summary::marker{
+  content:""!important;
+}
+details.randomizer-fold>summary::after{
+  content:"⌄"!important;
+  position:static!important;
+  display:inline-block!important;
+  flex:0 0 auto!important;
+  margin-left:auto!important;
+  inset:auto!important;
+  color:var(--muted,#aaa)!important;
+  font-family:inherit!important;
+  font-size:18px!important;
+  font-weight:400!important;
+  line-height:1!important;
+  opacity:1!important;
+  transform:rotate(0deg)!important;
+  transition:transform .15s ease!important;
+}
+details.randomizer-fold[open]>summary::after{
+  content:"⌄"!important;
+  transform:rotate(180deg)!important;
+}
+details.randomizer-fold>summary::before{
+  /* No decorative pseudo-icon should interfere with the disclosure indicator. */
+  content:none!important;
+}
+</style>
+
