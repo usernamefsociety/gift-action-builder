@@ -1370,7 +1370,9 @@ body.ticker-accent-selected #app .preview .tickerwrap{
   });
 
   const originalText = new WeakMap();
+  const lastRenderedText = new WeakMap();
   const originalAttrs = new WeakMap();
+  const lastRenderedAttrs = new WeakMap();
   const langKey = 'gifttrigger-language';
   let currentLang = localStorage.getItem(langKey) === 'uk' ? 'uk' : 'ru';
   let applying = false;
@@ -1423,16 +1425,20 @@ body.ticker-accent-selected #app .preview .tickerwrap{
 
   function translateTextNode(node) {
     if (!node || node.nodeType !== Node.TEXT_NODE) return;
-    if (!originalText.has(node)) originalText.set(node, node.nodeValue);
-    else {
-      const previousSource = originalText.get(node);
-      // If application code reused this text node for a new Russian message,
-      // refresh the source while preserving it across RU/UA switches.
-      if (node.nodeValue !== translateValue(previousSource)) originalText.set(node, node.nodeValue);
+
+    // Keep the original Russian value separate from the last value rendered.
+    // This prevents a language switch from mistaking the current Ukrainian
+    // translation for a newly-written source string.
+    if (!originalText.has(node)) {
+      originalText.set(node, node.nodeValue);
+    } else if (node.nodeValue !== lastRenderedText.get(node)) {
+      // The application changed this text node (for example, a new toast).
+      originalText.set(node, node.nodeValue);
     }
-    const source = originalText.get(node);
-    const translated = translateValue(source);
+
+    const translated = translateValue(originalText.get(node));
     if (node.nodeValue !== translated) node.nodeValue = translated;
+    lastRenderedText.set(node, translated);
   }
 
   function translateElement(el) {
@@ -1446,11 +1452,21 @@ body.ticker-accent-selected #app .preview .tickerwrap{
     for (const attr of ['placeholder','title','aria-label','alt']) {
       if (el.hasAttribute(attr)) {
         let store = originalAttrs.get(el);
+        let rendered = lastRenderedAttrs.get(el);
         if (!store) { store = {}; originalAttrs.set(el, store); }
-        if (!(attr in store)) store[attr] = el.getAttribute(attr);
-        else if (el.getAttribute(attr) !== translateValue(store[attr])) store[attr] = el.getAttribute(attr);
+        if (!rendered) { rendered = {}; lastRenderedAttrs.set(el, rendered); }
+
+        const current = el.getAttribute(attr);
+        if (!(attr in store)) {
+          store[attr] = current;
+        } else if (current !== rendered[attr]) {
+          // Attribute was changed by the app, not by the locale switch.
+          store[attr] = current;
+        }
+
         const next = translateValue(store[attr]);
-        if (el.getAttribute(attr) !== next) el.setAttribute(attr, next);
+        if (current !== next) el.setAttribute(attr, next);
+        rendered[attr] = next;
       }
     }
   }
