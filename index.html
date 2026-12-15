@@ -7785,8 +7785,11 @@ async function overlayMode(){
      lastPayload=signature;
      state=nextState;
      document.body.classList.toggle('vertical-overlay',state.settings.overlayOrientation==='vertical');
+     document.body.classList.toggle('ticker-selected',['ticker','ticker-accent'].includes(state.settings.overlayStyle));
+     document.body.classList.toggle('ticker-accent-selected',state.settings.overlayStyle==='ticker-accent');
      fillTicker($('liveTicker'),tickerMarkup());
      recolorGlassIn($('liveTicker'));
+     startTickerAccent();
      debugWrite('Конфигурация загружена: '+(state.settings.overlayStyle||'ticker')+'; карточек: '+(active()?.actions||[]).filter(a=>!a.hidden).length);
    }
    // TikFinity gift triggers are supported for every overlay style.
