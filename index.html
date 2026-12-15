@@ -6497,11 +6497,15 @@ function fillTicker(el,items){
 }
 function renderTicker(){const el=$('previewTicker');fillTicker(el,tickerMarkup());startTickerAccent()}
 let tickerAccentFrame=0;
+let tickerAccentLastFrame=0;
 const tickerAccentScales=new WeakMap();
 function startTickerAccent(){
  if(tickerAccentFrame){cancelAnimationFrame(tickerAccentFrame);tickerAccentFrame=0}
- const tick=()=>{
-  if(!document.body.classList.contains('ticker-accent-selected'))return;
+ const tick=(now)=>{
+  if(!document.body.classList.contains('ticker-accent-selected')){tickerAccentLastFrame=0;return;}
+  const dt=tickerAccentLastFrame?Math.min(50,now-tickerAccentLastFrame):16.67;
+  tickerAccentLastFrame=now;
+  const smoothing=1-Math.exp(-dt/90);
   const ticker=document.querySelector('body.overlay #liveTicker')||document.querySelector('#previewTicker');
   if(ticker){
    const wrap=ticker.parentElement,vertical=document.body.classList.contains('vertical-overlay');
@@ -6511,11 +6515,12 @@ function startTickerAccent(){
     /* The center of a center-scaled element stays fixed; use the visual rect center.
        Using left/top plus the unscaled size makes the measured center drift and causes flicker. */
     const r=tile.getBoundingClientRect();
-    const tileCenter=vertical?r.top+r.height/2:r.left+r.width/2;
+    /* A center-origin scale keeps the visual center fixed; avoid left/top edge measurements. */
+    const tileCenter=vertical?(r.top+r.bottom)/2:(r.left+r.right)/2;
     const proximity=Math.max(0,1-Math.abs(tileCenter-center)/reach);
-    const target=1+1.0*proximity*proximity;
+    const target=1+0.6*proximity*proximity;
     const current=tickerAccentScales.get(tile)??1;
-    const scale=current+(target-current)*0.16;
+    const scale=current+(target-current)*smoothing;
     tickerAccentScales.set(tile,scale);
     tile.style.scale=scale.toFixed(4);
     tile.classList.toggle('accent-center',proximity>.92);
