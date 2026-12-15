@@ -1001,6 +1001,7 @@ body.overlay #randomizerWaitCard .tile.image-mode>b{
 /* Accent ticker: preserve configured card geometry; animate scale without layout changes. */
 body.ticker-accent-selected .tickerwrap{overflow:visible!important}
 body.overlay.ticker-accent-selected .tickerwrap{overflow:hidden!important}
+body.overlay.ticker-accent-selected .ticker{translate:0 110px!important}
 body.ticker-accent-selected .ticker .tile{position:relative;z-index:1;transform-origin:center center;transition:none!important;will-change:scale}
 body.overlay.ticker-accent-selected .ticker .tile.graphic-tile{width:var(--panel-width,150px)!important;height:var(--panel-height,126px)!important;flex:none!important;box-sizing:border-box}
 body.ticker-accent-selected .ticker .tile.accent-center{z-index:5}
@@ -6496,6 +6497,7 @@ function fillTicker(el,items){
 }
 function renderTicker(){const el=$('previewTicker');fillTicker(el,tickerMarkup());startTickerAccent()}
 let tickerAccentFrame=0;
+const tickerAccentScales=new WeakMap();
 function startTickerAccent(){
  if(tickerAccentFrame){cancelAnimationFrame(tickerAccentFrame);tickerAccentFrame=0}
  const tick=()=>{
@@ -6511,7 +6513,10 @@ function startTickerAccent(){
     const r=tile.getBoundingClientRect();
     const tileCenter=vertical?r.top+r.height/2:r.left+r.width/2;
     const proximity=Math.max(0,1-Math.abs(tileCenter-center)/reach);
-    const scale=1+1.5*proximity*proximity;
+    const target=1+1.0*proximity*proximity;
+    const current=tickerAccentScales.get(tile)??1;
+    const scale=current+(target-current)*0.16;
+    tickerAccentScales.set(tile,scale);
     tile.style.scale=scale.toFixed(4);
     tile.classList.toggle('accent-center',proximity>.92);
    });
