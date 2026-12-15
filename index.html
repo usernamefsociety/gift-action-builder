@@ -6291,7 +6291,17 @@ function tickerMarkup(){
 function fillTicker(el,items){
  if(!el)return;
  if(el._rotateTimer){clearInterval(el._rotateTimer);el._rotateTimer=null}
- el.style.animation='none';
+ /* Motion and accent pause are separate: retain the ticker's own motion phase
+    when rebuilding its content, without involving card scaling logic. */
+ let savedTickerProgress=0;
+ const oldMotion=el._tickerMotion;
+ if(oldMotion&&Number(oldMotion.effect.getComputedTiming().duration)>0){
+  const duration=Number(oldMotion.effect.getComputedTiming().duration);
+  if(Number.isFinite(oldMotion.currentTime))savedTickerProgress=((oldMotion.currentTime%duration)+duration)%duration/duration;
+  oldMotion.cancel();
+ }
+ el._tickerMotion=null;
+ el.style.setProperty('animation','none','important');
  el.innerHTML='';
  el.style.removeProperty('--cycle-distance');
  applyStyle(el);
@@ -6493,7 +6503,19 @@ function fillTicker(el,items){
  const cycleRect=first.getBoundingClientRect();
  const cycleSize=Math.ceil(vertical?cycleRect.height:cycleRect.width);
  el.style.setProperty('--cycle-distance',cycleSize+'px');
- requestAnimationFrame(()=>{el.style.animation=vertical?'tickerLoopVertical var(--duration,28s) linear infinite':'tickerLoopExact var(--duration,28s) linear infinite'});
+ const configuredDuration=parseFloat(getComputedStyle(el).getPropertyValue('--duration'))||28;
+ const durationMs=configuredDuration*1000;
+ const distance=cycleSize;
+ const from=vertical?`translate3d(0,0,0)`:`translate3d(0,0,0)`;
+ const to=vertical?`translate3d(0,-${distance}px,0)`:`translate3d(-${distance}px,0,0)`;
+ requestAnimationFrame(()=>{
+  /* WAAPI owns the continuous loop. Its currentTime can be restored exactly
+     after DOM rebuilds and paused/resumed independently by the accent mechanic. */
+  el._tickerMotion=el.animate([{transform:from},{transform:to}],{
+   duration:durationMs,iterations:Infinity,easing:'linear'
+  });
+  el._tickerMotion.currentTime=savedTickerProgress*durationMs;
+ });
 }
 function renderTicker(){const el=$('previewTicker');fillTicker(el,tickerMarkup());startTickerAccent()}
 let tickerAccentFrame=0;
@@ -6519,7 +6541,7 @@ function startTickerAccent(){
    const wrap=ticker.parentElement,vertical=document.body.classList.contains('vertical-overlay');
    const bounds=wrap.getBoundingClientRect(),center=vertical?bounds.top+bounds.height/2:bounds.left+bounds.width/2;
    const reach=Math.max(1,(vertical?bounds.height:bounds.width)*.52);
-   let atMaximum=false;
+   let centeredTile=false;
    ticker.querySelectorAll('.tile').forEach(tile=>{
     const r=tile.getBoundingClientRect();
     const tileCenter=vertical?(r.top+r.bottom)/2:(r.left+r.right)/2;
@@ -6529,25 +6551,26 @@ function startTickerAccent(){
     const scale=current+(target-current)*smoothing;
     tickerAccentScales.set(tile,scale);
     tile.style.scale=scale.toFixed(4);
-    tile.classList.toggle('accent-center',proximity>.985);
-    if(proximity>=.985)atMaximum=true;
+    const atPeak=proximity>=.985&&scale>=1.585;
+    tile.classList.toggle('accent-center',atPeak);
+    if(atPeak)centeredTile=true;
    });
 
-   /* Pause the existing CSS animation in place: animation-play-state preserves its
-      currentTime, unlike setting animation to none or rebuilding the ticker. */
-   if(atMaximum&&tickerAccentPauseArmed&&!tickerAccentPaused){
+   /* Card stop is a separate 500 ms hold of the existing ticker motion.
+      It never rebuilds or restarts the loop. */
+   if(centeredTile&&tickerAccentPauseArmed&&!tickerAccentPaused&&ticker._tickerMotion){
     tickerAccentPauseArmed=false;
     tickerAccentPaused=true;
-    ticker.style.animationPlayState='paused';
+    ticker._tickerMotion.pause();
     tickerAccentPauseTimer=setTimeout(()=>{
      tickerAccentPauseTimer=0;
-     const currentTicker=document.querySelector('body.overlay #liveTicker')||document.querySelector('#previewTicker');
-     if(currentTicker&&document.body.classList.contains('ticker-accent-selected')){
-      currentTicker.style.animationPlayState='running';
+     const activeTicker=document.querySelector('body.overlay #liveTicker')||document.querySelector('#previewTicker');
+     if(activeTicker&&document.body.classList.contains('ticker-accent-selected')&&activeTicker._tickerMotion){
+      activeTicker._tickerMotion.play();
      }
      tickerAccentPaused=false;
     },500);
-   }else if(!atMaximum&&!tickerAccentPaused){
+   }else if(!centeredTile&&!tickerAccentPaused){
     tickerAccentPauseArmed=true;
    }
   }
