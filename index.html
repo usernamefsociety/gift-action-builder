@@ -6510,7 +6510,7 @@ function startTickerAccent(){
     const r=tile.getBoundingClientRect(),baseSize=vertical?tile.offsetHeight:tile.offsetWidth;
     const tileCenter=vertical?r.top+baseSize/2:r.left+baseSize/2;
     const proximity=Math.max(0,1-Math.abs(tileCenter-center)/reach);
-    const scale=1+.25*proximity*proximity;
+    const scale=1+.75*proximity*proximity;
     tile.style.scale=scale.toFixed(4);
     tile.classList.toggle('accent-center',proximity>.92);
    });
