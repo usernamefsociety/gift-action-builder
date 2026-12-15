@@ -6506,11 +6506,12 @@ function startTickerAccent(){
    const bounds=wrap.getBoundingClientRect(),center=vertical?bounds.top+bounds.height/2:bounds.left+bounds.width/2;
    const reach=Math.max(1,(vertical?bounds.height:bounds.width)*.52);
    ticker.querySelectorAll('.tile').forEach(tile=>{
-    /* Measure the visual center, but never feed the scaled width back into the calculation. */
-    const r=tile.getBoundingClientRect(),baseSize=vertical?tile.offsetHeight:tile.offsetWidth;
-    const tileCenter=vertical?r.top+baseSize/2:r.left+baseSize/2;
+    /* The center of a center-scaled element stays fixed; use the visual rect center.
+       Using left/top plus the unscaled size makes the measured center drift and causes flicker. */
+    const r=tile.getBoundingClientRect();
+    const tileCenter=vertical?r.top+r.height/2:r.left+r.width/2;
     const proximity=Math.max(0,1-Math.abs(tileCenter-center)/reach);
-    const scale=1+.75*proximity*proximity;
+    const scale=1+1.5*proximity*proximity;
     tile.style.scale=scale.toFixed(4);
     tile.classList.toggle('accent-center',proximity>.92);
    });
