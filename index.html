@@ -6506,11 +6506,23 @@ function fillTicker(el,items){
  const configuredDuration=parseFloat(getComputedStyle(el).getPropertyValue('--duration'))||28;
  const durationMs=configuredDuration*1000;
  const distance=cycleSize;
- const from=vertical?`translate3d(0,0,0)`:`translate3d(0,0,0)`;
- const to=vertical?`translate3d(0,-${distance}px,0)`:`translate3d(-${distance}px,0,0)`;
+
+ /* Anchor the loop seam to card #3 of the original set.
+    The animation travels exactly one full duplicated cycle, but its phase-zero
+    position is shifted so card three is centered (and therefore at max scale)
+    at both the beginning and end of every iteration. */
+ const wrapRect=wrap.getBoundingClientRect();
+ const thirdCard=first.querySelectorAll('.tile')[2]||first.querySelector('.tile');
+ const thirdRect=thirdCard?thirdCard.getBoundingClientRect():null;
+ const viewportCenter=vertical?wrapRect.top+wrapRect.height/2:wrapRect.left+wrapRect.width/2;
+ const thirdCenter=thirdRect?(vertical?thirdRect.top+thirdRect.height/2:thirdRect.left+thirdRect.width/2):viewportCenter;
+ const anchorOffset=thirdCenter-viewportCenter;
+ const startOffset=anchorOffset;
+ const from=vertical?`translate3d(0,${-startOffset}px,0)`:`translate3d(${-startOffset}px,0,0)`;
+ const to=vertical?`translate3d(0,${-(startOffset+distance)}px,0)`:`translate3d(${-(startOffset+distance)}px,0,0)`;
  requestAnimationFrame(()=>{
-  /* WAAPI owns the continuous loop. Its currentTime can be restored exactly
-     after DOM rebuilds and paused/resumed independently by the accent mechanic. */
+  /* WAAPI owns the continuous loop. Its iteration seam is phase-aligned to
+     the third card; card scaling and the 500 ms pause remain independent. */
   el._tickerMotion=el.animate([{transform:from},{transform:to}],{
    duration:durationMs,iterations:Infinity,easing:'linear'
   });
