@@ -997,6 +997,13 @@ body.overlay #randomizerWaitCard .tile.image-mode>b{
 /* Caption visibility is applied directly to each card so it works in previews and external overlays. */
 .tile.caption-hidden>b{display:none!important}
 </style>
+<style id="ticker-accent-style">
+/* Accent ticker: the card nearest the viewport center grows smoothly to 125%. */
+body.ticker-accent-selected .tickerwrap{overflow:visible!important}
+body.overlay.ticker-accent-selected .tickerwrap{overflow:hidden!important}
+body.ticker-accent-selected .ticker .tile{position:relative;z-index:1;transform-origin:center center;transition:scale .07s linear;will-change:scale}
+body.ticker-accent-selected .ticker .tile.accent-center{z-index:5}
+</style>
 <style id="randomizer-winner-gold-40-opacity-fix">
 /* Winner highlight: 40% opacity for the gold fill and border, while keeping the card above it. */
 .roulette-page .roulette-winner{background:rgba(255,207,84,.4)!important;border-color:rgba(255,207,84,.4)!important;box-shadow:0 0 0 5px rgba(255,207,84,.16),0 0 42px rgba(255,207,84,.32)!important}
@@ -1050,7 +1057,7 @@ body.overlay #randomizerWaitCard .tile.image-mode>b{
   <details class="overlay-settings-group" open>
     <summary><span class="group-icon">▦</span>Тип и расположение</summary>
     <div class="formgrid">
-      <div class="field"><label>Стиль Overlay</label><select id="overlayStyle"><option value="ticker">Бегущая строка</option><option value="rotator">Динамический список</option><option value="rotator-glitch">Динамический список — Глитч</option><option value="grid">Сетка</option></select></div>
+      <div class="field"><label>Стиль Overlay</label><select id="overlayStyle"><option value="ticker">Бегущая строка</option><option value="ticker-accent">Бегущая строка — Акцент</option><option value="rotator">Динамический список</option><option value="rotator-glitch">Динамический список — Глитч</option><option value="grid">Сетка</option></select></div>
       <div class="field orientation-setting"><label>Ориентация Overlay</label><select id="overlayOrientation"><option value="horizontal">Горизонтальная</option><option value="vertical">Вертикальная</option></select></div>
     </div>
   </details>
@@ -6486,7 +6493,29 @@ function fillTicker(el,items){
  el.style.setProperty('--cycle-distance',cycleSize+'px');
  requestAnimationFrame(()=>{el.style.animation=vertical?'tickerLoopVertical var(--duration,28s) linear infinite':'tickerLoopExact var(--duration,28s) linear infinite'});
 }
-function renderTicker(){const el=$('previewTicker');fillTicker(el,tickerMarkup())}
+function renderTicker(){const el=$('previewTicker');fillTicker(el,tickerMarkup());startTickerAccent()}
+let tickerAccentFrame=0;
+function startTickerAccent(){
+ if(tickerAccentFrame){cancelAnimationFrame(tickerAccentFrame);tickerAccentFrame=0}
+ const tick=()=>{
+  if(!document.body.classList.contains('ticker-accent-selected'))return;
+  const ticker=document.querySelector('.tickerwrap .ticker');
+  if(ticker){
+   const wrap=ticker.parentElement,vertical=document.body.classList.contains('vertical-overlay');
+   const bounds=wrap.getBoundingClientRect(),center=vertical?bounds.top+bounds.height/2:bounds.left+bounds.width/2;
+   const reach=Math.max(1,(vertical?bounds.height:bounds.width)*.52);
+   ticker.querySelectorAll('.tile').forEach(tile=>{
+    const r=tile.getBoundingClientRect(),tileCenter=vertical?r.top+r.height/2:r.left+r.width/2;
+    const proximity=Math.max(0,1-Math.abs(tileCenter-center)/reach);
+    const scale=1+.25*proximity*proximity;
+    tile.style.scale=scale.toFixed(3);
+    tile.classList.toggle('accent-center',proximity>.92);
+   });
+  }
+  tickerAccentFrame=requestAnimationFrame(tick);
+ };
+ if(document.body.classList.contains('ticker-accent-selected'))tickerAccentFrame=requestAnimationFrame(tick);
+}
 window.addEventListener('resize',()=>{if(!document.body.classList.contains('overlay'))renderTicker()});
 function glassHue(hex){const m=/^#([0-9a-f]{6})$/i.exec(hex||'');if(!m)return 200;const n=parseInt(m[1],16),r=(n>>16)&255,g=(n>>8)&255,b=n&255,max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;let h=0;if(d){if(max===r)h=60*(((g-b)/d)%6);else if(max===g)h=60*((b-r)/d+2);else h=60*((r-g)/d+4)}if(h<0)h+=360;return Math.round(h-30)}
 function panelHue(hex){const m=/^#([0-9a-f]{6})$/i.exec(hex||'');if(!m)return 0;const n=parseInt(m[1],16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;let h=0;if(d){if(max===r)h=60*(((g-b)/d)%6);else if(max===g)h=60*((b-r)/d+2);else h=60*((r-g)/d+4)}if(h<0)h+=360;return Math.round(h-225)}
@@ -7139,7 +7168,7 @@ $('setList').addEventListener('click',async e=>{
 $('exportBtn').onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.href=u;a.download='gift-actions.json';a.click();URL.revokeObjectURL(u)};
 $('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.sets))throw Error();state=x;persist();render();toast('Наборы импортированы')}catch{alert('Не удалось импортировать файл')}e.target.value=''};
 $('refreshPreview').onclick=()=>{renderTicker();toast('Предпросмотр обновлён')};
-function syncControls(){applyPlanLocks();for(const [id,key,suffix] of [['iconSize','iconSize',' px'],['textSize','textSize',' px'],['textOffset','textOffset',' px'],['speed','speed',' сек'],['spacing','spacing',' px'],['rowCount','rowCount',''],['rowDuration','rowDuration',' сек'],['panelWidth','panelWidth',' px'],['panelHeight','panelHeight',' px'],['gridColumns','gridColumns',''],['gridColumnGap','gridColumnGap',' px'],['gridRowGap','gridRowGap',' px'],['giftPosX','giftPosX',' px'],['giftPosY','giftPosY',' px'],['actionImageSize','actionImageSize',' px'],['actionImagePosX','actionImagePosX',' px'],['actionImagePosY','actionImagePosY',' px']]){if($(id)){$(id).value=state.settings[key]??({textOffset:0,rowCount:5,rowDuration:5,panelWidth:150,panelHeight:126,gridColumns:5,gridColumnGap:22,gridRowGap:22}[key]??0);const label={iconSize:'iconVal',textSize:'textVal',textOffset:'textOffsetVal',speed:'speedVal',spacing:'gapVal',rowCount:'rowCountVal',rowDuration:'rowDurationVal',panelWidth:'panelWidthVal',panelHeight:'panelHeightVal',gridColumns:'gridColumnsVal',gridColumnGap:'gridColumnGapVal',gridRowGap:'gridRowGapVal',giftPosX:'giftPosXVal',giftPosY:'giftPosYVal',actionImageSize:'actionImageSizeVal',actionImagePosX:'actionImagePosXVal',actionImagePosY:'actionImagePosYVal'}[id];if($(label))$(label).textContent=$(id).value+suffix}}$('fontFamily').value=state.settings.fontFamily||'Inter, sans-serif';$('textOutline').value=String(state.settings.textOutline||0);$('textColor').value=state.settings.textColor||'#ffffff';$('textOutlineColor').value=state.settings.textOutlineColor||'#000000';$('giftGlow').value=state.settings.giftGlow?'on':'off';$('giftGlowColor').value=state.settings.giftGlowColor||'#ffffff';$('overlayStyle').value=state.settings.overlayStyle||'ticker';if($('overlayOrientation'))$('overlayOrientation').value=state.settings.overlayOrientation||'horizontal';$('cardStyle').value=state.settings.cardStyle||'standard';$('panelColor').value=state.settings.panelColor||'#6d83ff';$('imageMode').value=state.settings.imageMode||'off';$('showCaption').value=state.settings.showCaption===false?'off':'on';$('showGiftIcon').value=state.settings.showGiftIcon===false?'off':'on';$('giftPosX').value=state.settings.giftPosX??0;$('giftPosY').value=state.settings.giftPosY??0;document.body.classList.toggle('rotator-selected',['rotator','rotator-glitch'].includes(state.settings.overlayStyle));document.body.classList.toggle('grid-selected',state.settings.overlayStyle==='grid');document.body.classList.toggle('ticker-selected',state.settings.overlayStyle==='ticker');document.body.classList.toggle('vertical-overlay',state.settings.overlayOrientation==='vertical');
+function syncControls(){applyPlanLocks();for(const [id,key,suffix] of [['iconSize','iconSize',' px'],['textSize','textSize',' px'],['textOffset','textOffset',' px'],['speed','speed',' сек'],['spacing','spacing',' px'],['rowCount','rowCount',''],['rowDuration','rowDuration',' сек'],['panelWidth','panelWidth',' px'],['panelHeight','panelHeight',' px'],['gridColumns','gridColumns',''],['gridColumnGap','gridColumnGap',' px'],['gridRowGap','gridRowGap',' px'],['giftPosX','giftPosX',' px'],['giftPosY','giftPosY',' px'],['actionImageSize','actionImageSize',' px'],['actionImagePosX','actionImagePosX',' px'],['actionImagePosY','actionImagePosY',' px']]){if($(id)){$(id).value=state.settings[key]??({textOffset:0,rowCount:5,rowDuration:5,panelWidth:150,panelHeight:126,gridColumns:5,gridColumnGap:22,gridRowGap:22}[key]??0);const label={iconSize:'iconVal',textSize:'textVal',textOffset:'textOffsetVal',speed:'speedVal',spacing:'gapVal',rowCount:'rowCountVal',rowDuration:'rowDurationVal',panelWidth:'panelWidthVal',panelHeight:'panelHeightVal',gridColumns:'gridColumnsVal',gridColumnGap:'gridColumnGapVal',gridRowGap:'gridRowGapVal',giftPosX:'giftPosXVal',giftPosY:'giftPosYVal',actionImageSize:'actionImageSizeVal',actionImagePosX:'actionImagePosXVal',actionImagePosY:'actionImagePosYVal'}[id];if($(label))$(label).textContent=$(id).value+suffix}}$('fontFamily').value=state.settings.fontFamily||'Inter, sans-serif';$('textOutline').value=String(state.settings.textOutline||0);$('textColor').value=state.settings.textColor||'#ffffff';$('textOutlineColor').value=state.settings.textOutlineColor||'#000000';$('giftGlow').value=state.settings.giftGlow?'on':'off';$('giftGlowColor').value=state.settings.giftGlowColor||'#ffffff';$('overlayStyle').value=state.settings.overlayStyle||'ticker';if($('overlayOrientation'))$('overlayOrientation').value=state.settings.overlayOrientation||'horizontal';$('cardStyle').value=state.settings.cardStyle||'standard';$('panelColor').value=state.settings.panelColor||'#6d83ff';$('imageMode').value=state.settings.imageMode||'off';$('showCaption').value=state.settings.showCaption===false?'off':'on';$('showGiftIcon').value=state.settings.showGiftIcon===false?'off':'on';$('giftPosX').value=state.settings.giftPosX??0;$('giftPosY').value=state.settings.giftPosY??0;document.body.classList.toggle('rotator-selected',['rotator','rotator-glitch'].includes(state.settings.overlayStyle));document.body.classList.toggle('grid-selected',state.settings.overlayStyle==='grid');document.body.classList.toggle('ticker-selected',['ticker','ticker-accent'].includes(state.settings.overlayStyle));document.body.classList.toggle('ticker-accent-selected',state.settings.overlayStyle==='ticker-accent');document.body.classList.toggle('vertical-overlay',state.settings.overlayOrientation==='vertical');
    document.body.classList.toggle('images-enabled',state.settings.imageMode==='on');document.body.classList.toggle('graphic-cards',state.settings.cardStyle==='graphic'||state.settings.cardStyle==='cyberpunk'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='8bit'||state.settings.cardStyle==='scrolls');document.body.classList.toggle('panel-cards',state.settings.cardStyle==='graphic'||state.settings.cardStyle==='cyberpunk'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='8bit'||state.settings.cardStyle==='scrolls'||state.settings.cardStyle==='neon')}
 // Lightweight preview updates: visual sliders only touch CSS variables on existing DOM.
 let previewFrame=0, previewNeedsRebuild=false;
@@ -7147,7 +7176,8 @@ function syncOverlayModeClasses(){
  const style=state.settings.overlayStyle||'ticker';
  document.body.classList.toggle('rotator-selected',['rotator','rotator-glitch'].includes(style));
  document.body.classList.toggle('grid-selected',style==='grid');
- document.body.classList.toggle('ticker-selected',style==='ticker');
+ document.body.classList.toggle('ticker-selected',['ticker','ticker-accent'].includes(style));
+ document.body.classList.toggle('ticker-accent-selected',style==='ticker-accent');
  document.body.classList.toggle('vertical-overlay',state.settings.overlayOrientation==='vertical');
  document.body.classList.toggle('graphic-cards',state.settings.cardStyle==='graphic'||state.settings.cardStyle==='cyberpunk'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='8bit'||state.settings.cardStyle==='scrolls');
  document.body.classList.toggle('panel-cards',state.settings.cardStyle==='graphic'||state.settings.cardStyle==='cyberpunk'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='8bit'||state.settings.cardStyle==='scrolls'||state.settings.cardStyle==='neon');
