@@ -1016,6 +1016,20 @@ body.ticker-accent-selected .ticker .tile{position:relative;z-index:1;transform-
 body.overlay.ticker-accent-selected .ticker .tile.graphic-tile{width:var(--panel-width,150px)!important;height:var(--panel-height,126px)!important;flex:none!important;box-sizing:border-box}
 body.ticker-accent-selected .ticker .tile.accent-center{z-index:5}
 </style>
+<style id="ticker-accent-preview-height">
+/* Give enlarged center cards enough vertical room in the builder preview. */
+body.ticker-accent-selected #app .preview{
+  min-height:390px!important;
+}
+body.ticker-accent-selected #app .preview .tickerwrap{
+  display:flex!important;
+  align-items:center!important;
+  min-height:320px!important;
+  height:320px!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+</style>
 <style id="randomizer-winner-gold-40-opacity-fix">
 /* Winner highlight: 40% opacity for the gold fill and border, while keeping the card above it. */
 .roulette-page .roulette-winner{background:rgba(255,207,84,.4)!important;border-color:rgba(255,207,84,.4)!important;box-shadow:0 0 0 5px rgba(255,207,84,.16),0 0 42px rgba(255,207,84,.32)!important}
