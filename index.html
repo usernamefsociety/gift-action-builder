@@ -6545,9 +6545,7 @@ function startTickerAccent(){
    tickerAccentPaused=false;tickerAccentPauseArmed=true;
    return;
   }
-  const dt=tickerAccentLastFrame?Math.min(50,now-tickerAccentLastFrame):16.67;
   tickerAccentLastFrame=now;
-  const smoothing=1-Math.exp(-dt/90);
   const ticker=document.querySelector('body.overlay #liveTicker')||document.querySelector('#previewTicker');
   if(ticker){
    const wrap=ticker.parentElement,vertical=document.body.classList.contains('vertical-overlay');
@@ -6558,9 +6556,10 @@ function startTickerAccent(){
     const r=tile.getBoundingClientRect();
     const tileCenter=vertical?(r.top+r.bottom)/2:(r.left+r.right)/2;
     const proximity=Math.max(0,1-Math.abs(tileCenter-center)/reach);
-    const target=1+0.6*proximity*proximity;
-    const current=tickerAccentScales.get(tile)??1;
-    const scale=current+(target-current)*smoothing;
+    /* Scale is a pure function of the card's current position.
+       Do not interpolate from per-node history: duplicated loop cards have
+       separate DOM nodes, and stale scale history causes the seam pop. */
+    const scale=1+0.6*proximity*proximity;
     tickerAccentScales.set(tile,scale);
     tile.style.scale=scale.toFixed(4);
     const atPeak=proximity>=.985&&scale>=1.585;
