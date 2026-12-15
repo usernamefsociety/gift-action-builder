@@ -8424,3 +8424,52 @@ body.overlay #randomizerWaitCard .tile:not(.image-mode){overflow:visible!importa
 }
 .randomizer-overlay-preview .randomizer-preview-roulette.pointer-hidden .randomizer-preview-pointer{opacity:0!important}
 </style>
+
+<style id="gifttrigger-unify-randomizer-folds-v2">
+/* Match randomizer's collapsible settings sections to the action-builder settings groups. */
+#randomizerCardPanel details.randomizer-fold.field{
+  display:block!important;
+  min-width:0;
+  gap:0!important;
+  padding:0!important;
+  border:1px solid rgba(185,160,255,.15)!important;
+  border-radius:14px!important;
+  background:rgba(255,255,255,.025)!important;
+  overflow:hidden;
+  box-sizing:border-box;
+}
+#randomizerCardPanel details.randomizer-fold>summary{
+  min-height:52px;
+  box-sizing:border-box;
+  display:flex!important;
+  align-items:center;
+  gap:12px;
+  padding:14px 16px!important;
+  color:#eee8fa!important;
+  font-size:13px!important;
+  font-weight:700!important;
+  line-height:1.4;
+  background:linear-gradient(90deg,rgba(167,139,250,.075),rgba(255,255,255,.012))!important;
+  cursor:pointer;
+  transition:background .18s ease;
+}
+#randomizerCardPanel details.randomizer-fold>summary:hover{
+  background:rgba(167,139,250,.1)!important;
+}
+#randomizerCardPanel details.randomizer-fold>summary::-webkit-details-marker{display:none}
+#randomizerCardPanel details.randomizer-fold>.randomizer-fold-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  padding:14px!important;
+  box-sizing:border-box;
+}
+#randomizerCardPanel details.randomizer-fold .field{
+  min-width:0;
+  box-sizing:border-box;
+}
+@media(max-width:700px){
+  #randomizerCardPanel details.randomizer-fold>.randomizer-fold-grid{grid-template-columns:1fr;gap:10px;padding:11px!important}
+  #randomizerCardPanel details.randomizer-fold>summary{padding:13px 14px!important}
+}
+</style>
