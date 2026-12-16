@@ -7810,7 +7810,8 @@ async function randomizerOverlayMode(){
   waitCard.innerHTML=randomizerCardMarkup(cfg);lastCardSignature=JSON.stringify(cfg||{});applyRandomizerCardPosition(waitCard,cfg);waitCard.style.display='';
   const waitingTile=waitCard.querySelector('.tile');if(waitingTile)waitingTile.classList.add('is-hidden');
   shell.classList.remove('is-visible');shell.classList.add('is-hidden');
-  root.classList.remove('has-winner','pointer-hidden');
+  root.classList.remove('has-winner','pointer-hidden','winner-reveal');
+  const winnerClone=$('rouletteWinnerClone');if(winnerClone)winnerClone.remove();
   const frame=$('rouletteWinnerFrame');if(frame){frame.hidden=true;frame.style.width='';frame.style.height='';}
   const track=$('rouletteTrack');
   await delay(1900);
@@ -7875,12 +7876,22 @@ async function randomizerOverlayMode(){
     }),
     spinPlayback.finished
    ]);
-   root.classList.add('pointer-hidden');
-   await delay(380);
-   if(frame){frame.hidden=false;frame.style.left='50%';frame.style.top='50%';frame.style.width=card.offsetWidth+'px';frame.style.height=card.offsetHeight+'px';}
-   root.classList.add('has-winner');
+   // Hide the full roulette ribbon and reveal a standalone copy of the winning card.
+   root.classList.add('pointer-hidden','winner-reveal');
+   if(frame){frame.hidden=true;frame.style.width='';frame.style.height='';}
+   const winnerClone=card.cloneNode(true);
+   winnerClone.id='rouletteWinnerClone';
+   winnerClone.setAttribute('aria-hidden','true');
+   winnerClone.style.cssText += ';position:absolute!important;left:50%!important;top:50%!important;z-index:30!important;display:flex!important;flex:0 0 auto!important;width:'+card.offsetWidth+'px!important;min-width:'+card.offsetWidth+'px!important;max-width:'+card.offsetWidth+'px!important;height:'+card.offsetHeight+'px!important;min-height:'+card.offsetHeight+'px!important;margin:0!important;opacity:1!important;transform:translate(-50%,-50%) scale(1)!important;transform-origin:center center!important;pointer-events:none!important;transition:transform .55s cubic-bezier(.16,1,.3,1),opacity .38s ease!important;will-change:transform,opacity!important;';
+   root.append(winnerClone);
+   void winnerClone.offsetWidth;
+   requestAnimationFrame(()=>{winnerClone.style.setProperty('transform','translate(-50%,-50%) scale(2)','important');});
    playWinnerSound();
-   await delay(3000);
+   // Keep the enlarged winner visible for three full seconds, then fade it away.
+   await delay(550+3000);
+   winnerClone.style.setProperty('opacity','0','important');
+   await delay(400);
+   winnerClone.remove();
    await returnToWaiting(cfg);
   }catch(err){
    console.warn('[Randomizer overlay] spin failed:',err);
@@ -8638,5 +8649,17 @@ details.randomizer-fold>summary::before{
   /* No decorative pseudo-icon should interfere with the disclosure indicator. */
   content:none!important;
 }
+</style>
+
+
+<style id="gifttrigger-randomizer-winner-zoom-animation">
+/* Fade the entire ribbon away while the detached winner card stays visible above it. */
+.roulette-page.winner-reveal .roulette-shell{
+  opacity:0!important;
+  filter:blur(7px)!important;
+  pointer-events:none!important;
+  transition:opacity .42s ease,filter .42s ease!important;
+}
+#rouletteWinnerClone{transform-origin:center center!important}
 </style>
 
