@@ -7891,12 +7891,12 @@ async function randomizerOverlayMode(){
    const sparkBurst=document.createElement('div');
    sparkBurst.className='roulette-winner-sparks tier-'+sparkTier;
    sparkBurst.setAttribute('aria-hidden','true');
-   const sparkCount=32;
+   const sparkCount=48;
    for(let sparkIndex=0;sparkIndex<sparkCount;sparkIndex++){
     const spark=document.createElement('i');
     const angle=(360/sparkCount)*sparkIndex+(Math.random()*9-4.5);
-    const distance=105+Math.random()*105;
-    const size=3+Math.random()*4;
+    const distance=145+Math.random()*155;
+    const size=6+Math.random()*7;
     spark.style.setProperty('--spark-angle',angle+'deg');
     spark.style.setProperty('--spark-distance',distance+'px');
     spark.style.setProperty('--spark-size',size+'px');
@@ -8692,33 +8692,35 @@ details.randomizer-fold>summary::before{
 <style id="gifttrigger-randomizer-winner-sparks">
 .roulette-winner-sparks{
  position:absolute!important;left:50%!important;top:50%!important;
- width:1px!important;height:1px!important;z-index:31!important;
- pointer-events:none!important;overflow:visible!important;
- opacity:1;transition:opacity .35s ease;
+ width:1px!important;height:1px!important;z-index:999!important;
+ display:block!important;overflow:visible!important;
+ pointer-events:none!important;opacity:1!important;
 }
 .roulette-winner-sparks i{
  --spark-color:#60a5fa;
- position:absolute;left:0;top:0;width:var(--spark-size);height:var(--spark-size);
- display:block;border-radius:50%;
- background:var(--spark-color);
- box-shadow:0 0 7px 2px var(--spark-color),0 0 16px var(--spark-color);
- opacity:0;transform:translate(-50%,-50%) rotate(var(--spark-angle)) translateX(0) scale(.35);
+ position:absolute!important;left:0!important;top:0!important;
+ width:var(--spark-size)!important;height:var(--spark-size)!important;
+ display:block!important;border-radius:50%!important;
+ background:radial-gradient(circle,#fff 0%,var(--spark-color) 38%,transparent 78%)!important;
+ box-shadow:0 0 5px 2px var(--spark-color),0 0 13px 5px var(--spark-color),0 0 24px 8px color-mix(in srgb,var(--spark-color) 55%,transparent)!important;
+ opacity:0!important;
+ transform:translate(-50%,-50%) rotate(var(--spark-angle)) translateX(0) scale(.2)!important;
 }
-.roulette-winner-sparks.tier-blue i{--spark-color:#42a5ff}
-.roulette-winner-sparks.tier-purple i{--spark-color:#b66bff}
-.roulette-winner-sparks.tier-gold i{--spark-color:#ffd45a}
+.roulette-winner-sparks.tier-blue i{--spark-color:#39a7ff}
+.roulette-winner-sparks.tier-purple i{--spark-color:#c05cff}
+.roulette-winner-sparks.tier-gold i{--spark-color:#ffd12e}
 .roulette-winner-sparks.burst i{
- animation:gifttriggerWinnerSpark .95s cubic-bezier(.12,.72,.24,1) var(--spark-delay) both;
+ animation:gifttriggerWinnerSparkVisible 1.35s cubic-bezier(.12,.72,.24,1) var(--spark-delay) both!important;
 }
-.roulette-winner-sparks.fade{opacity:0}
-@keyframes gifttriggerWinnerSpark{
- 0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--spark-angle)) translateX(0) scale(.2)}
- 12%{opacity:1}
- 70%{opacity:.95}
- 100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--spark-angle)) translateX(var(--spark-distance)) scale(.05)}
+.roulette-winner-sparks.fade{opacity:0!important;transition:opacity .35s ease!important}
+@keyframes gifttriggerWinnerSparkVisible{
+ 0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--spark-angle)) translateX(0) scale(.15)}
+ 10%{opacity:1;transform:translate(-50%,-50%) rotate(var(--spark-angle)) translateX(24px) scale(1.25)}
+ 72%{opacity:1;transform:translate(-50%,-50%) rotate(var(--spark-angle)) translateX(var(--spark-distance)) scale(.9)}
+ 100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--spark-angle)) translateX(calc(var(--spark-distance) + 30px)) scale(.1)}
 }
 @media(prefers-reduced-motion:reduce){
- .roulette-winner-sparks.burst i{animation-duration:.2s}
+ .roulette-winner-sparks.burst i{animation-duration:.5s!important}
 }
 </style>
 
