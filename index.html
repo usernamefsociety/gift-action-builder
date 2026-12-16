@@ -7210,7 +7210,7 @@ function renderRandomizerOverlayPreview(set){
 let randomizerPreviewWinnerClone=null,randomizerPreviewSparkBurst=null;
 function runRandomizerPreview(){
  const set=randomizerSet();if(!set)return;renderRandomizerOverlayPreview(set);
- const wait=$('randomizerPreviewWait'),roulette=$('randomizerPreviewRoulette'),track=$('randomizerPreviewTrack'),winner=$('randomizerPreviewWinner');
+ const preview=$('randomizerOverlayPreview'),wait=$('randomizerPreviewWait'),roulette=$('randomizerPreviewRoulette'),track=$('randomizerPreviewTrack');
  const cards=[...track.children];if(!cards.length){toast('Добавь карточки в рандомайзер для предпросмотра');return}
  if(randomizerPreviewTimer)clearTimeout(randomizerPreviewTimer);
  const cleanupReveal=()=>{
@@ -7219,7 +7219,6 @@ function runRandomizerPreview(){
  };
  const reset=()=>{
   cleanupReveal();
-  winner.classList.remove('show');
   roulette.classList.remove('active','pointer-hidden','has-winner');
   wait.style.display='';wait.classList.remove('fade-out');
   track.style.transition='none';track.style.transform='translate3d(0,0,0)';
@@ -7238,14 +7237,21 @@ function runRandomizerPreview(){
    track.style.transform=`translate3d(${-end}px,0,0)`;
   }));
   randomizerPreviewTimer=setTimeout(()=>{
+   // Match production: hide the whole roulette shell and mount the winner
+   // as a sibling above it, never inside the ribbon's overflow:hidden window.
    roulette.classList.add('pointer-hidden','has-winner');
    randomizerPreviewTimer=setTimeout(()=>{
     const winnerClone=card.cloneNode(true);
     winnerClone.removeAttribute('id');
     winnerClone.classList.add('randomizer-preview-winner-clone');
     winnerClone.setAttribute('aria-hidden','true');
-    winnerClone.style.cssText += ';position:absolute!important;left:50%!important;top:50%!important;z-index:30!important;display:flex!important;flex:0 0 auto!important;width:'+card.offsetWidth+'px!important;min-width:'+card.offsetWidth+'px!important;max-width:'+card.offsetWidth+'px!important;height:'+card.offsetHeight+'px!important;min-height:'+card.offsetHeight+'px!important;margin:0!important;opacity:1!important;transform:translate(-50%,-50%) scale(1);transform-origin:center center!important;pointer-events:none!important;transition:opacity .38s ease!important;will-change:transform,opacity!important;';
-    roulette.append(winnerClone);randomizerPreviewWinnerClone=winnerClone;
+    const previewRect=preview.getBoundingClientRect();
+    const ribbonRect=roulette.getBoundingClientRect();
+    const centerX=ribbonRect.left+ribbonRect.width/2-previewRect.left;
+    const centerY=ribbonRect.top+ribbonRect.height/2-previewRect.top;
+    winnerClone.style.cssText += ';position:absolute!important;left:'+centerX+'px!important;top:'+centerY+'px!important;z-index:30!important;display:flex!important;flex:0 0 auto!important;width:'+card.offsetWidth+'px!important;min-width:'+card.offsetWidth+'px!important;max-width:'+card.offsetWidth+'px!important;height:'+card.offsetHeight+'px!important;min-height:'+card.offsetHeight+'px!important;margin:0!important;opacity:1!important;transform:translate(-50%,-50%) scale(1);transform-origin:center center!important;pointer-events:none!important;transition:opacity .38s ease!important;will-change:transform,opacity!important;';
+    preview.append(winnerClone);randomizerPreviewWinnerClone=winnerClone;
+
     const items=(set.randomizer?.items||[]);
     const actionId=card.dataset.previewActionId;
     const totalWeight=items.reduce((sum,item)=>sum+Math.max(0,Number(item.weight)||0),0);
@@ -8532,12 +8538,15 @@ body.overlay #randomizerWaitCard .tile:not(.image-mode){overflow:visible!importa
 </style>
 
 <style id="randomizer-preview-live-winner-animation">
-.randomizer-preview-roulette.has-winner .randomizer-preview-track{
+.randomizer-preview-roulette.has-winner{
  opacity:0!important;filter:blur(7px)!important;pointer-events:none!important;
  transition:opacity .42s ease,filter .42s ease!important;
 }
-.randomizer-preview-roulette.has-winner .randomizer-preview-pointer{opacity:0!important}
-.randomizer-preview-winner-clone{transform-origin:center center!important}
+.randomizer-preview-roulette.has-winner .randomizer-preview-track,
+.randomizer-preview-roulette.has-winner .randomizer-preview-pointer{
+ opacity:0!important;pointer-events:none!important;
+}
+.randomizer-preview-winner-clone{transform-origin:center center!important;position:absolute!important}
 .randomizer-preview-winner-clone.winner-zoom-sway{
  animation:gifttriggerWinnerZoomSway .62s cubic-bezier(.16,1,.3,1) both!important;
 }
