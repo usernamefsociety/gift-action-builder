@@ -7886,7 +7886,7 @@ async function randomizerOverlayMode(){
    const winnerChance=totalWinnerWeight>0?Math.max(0,Number(winnerEntry?.item?.weight)||0)/totalWinnerWeight*100:0;
    const sparkTier=winnerChance>=40?'blue':winnerChance>=10?'purple':'gold';
    winnerClone.setAttribute('aria-hidden','true');
-   winnerClone.style.cssText += ';position:absolute!important;left:50%!important;top:50%!important;z-index:30!important;display:flex!important;flex:0 0 auto!important;width:'+card.offsetWidth+'px!important;min-width:'+card.offsetWidth+'px!important;max-width:'+card.offsetWidth+'px!important;height:'+card.offsetHeight+'px!important;min-height:'+card.offsetHeight+'px!important;margin:0!important;opacity:1!important;transform:translate(-50%,-50%) scale(1)!important;transform-origin:center center!important;pointer-events:none!important;transition:opacity .38s ease!important;will-change:transform,opacity!important;';
+   winnerClone.style.cssText += ';position:absolute!important;left:50%!important;top:50%!important;z-index:30!important;display:flex!important;flex:0 0 auto!important;width:'+card.offsetWidth+'px!important;min-width:'+card.offsetWidth+'px!important;max-width:'+card.offsetWidth+'px!important;height:'+card.offsetHeight+'px!important;min-height:'+card.offsetHeight+'px!important;margin:0!important;opacity:1!important;transform:translate(-50%,-50%) scale(1);transform-origin:center center!important;pointer-events:none!important;transition:opacity .38s ease!important;will-change:transform,opacity!important;';
    root.append(winnerClone);
    const sparkBurst=document.createElement('div');
    sparkBurst.className='roulette-winner-sparks tier-'+sparkTier;
@@ -8704,10 +8704,11 @@ details.randomizer-fold>summary::before{
 }
 @keyframes gifttriggerWinnerZoomSway{
  0%{transform:translate(-50%,-50%) scale(1) rotate(0deg)}
- 18%{transform:translate(-50%,-50%) scale(1.22) rotate(-1.8deg)}
- 38%{transform:translate(-50%,-50%) scale(1.48) rotate(1.8deg)}
- 58%{transform:translate(-50%,-50%) scale(1.72) rotate(-1.2deg)}
- 78%{transform:translate(-50%,-50%) scale(1.9) rotate(.8deg)}
+ 16%{transform:translate(-50%,-50%) scale(1.2) rotate(-1.8deg)}
+ 34%{transform:translate(-50%,-50%) scale(1.45) rotate(1.8deg)}
+ 52%{transform:translate(-50%,-50%) scale(1.7) rotate(-1.5deg)}
+ 70%{transform:translate(-50%,-50%) scale(1.88) rotate(1.1deg)}
+ 86%{transform:translate(-50%,-50%) scale(1.97) rotate(-.5deg)}
  100%{transform:translate(-50%,-50%) scale(2) rotate(0deg)}
 }
 @media(prefers-reduced-motion:reduce){
