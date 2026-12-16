@@ -7194,7 +7194,7 @@ function renderRandomizerOverlayPreview(set){
  state.activeSet=set.id;activateSetSettings(set);const previewSettings={...state.settings};set.actions=sequence;
  const markup=tickerMarkup();set.actions=oldActions;state.activeSet=old;state.settings=oldSettings;
  const holder=document.createElement('div');holder.innerHTML=markup;
- const cards=[...holder.children];track.innerHTML='';
+ const cards=[...holder.children];cards.forEach((card,index)=>card.dataset.previewActionId=String(sequence[index]?.id||''));track.innerHTML='';
  if(cards.length){
   cards.forEach(c=>track.append(c.cloneNode(true)));
   applyStyle(track);recolorGlassIn(track);
@@ -7207,37 +7207,88 @@ function renderRandomizerOverlayPreview(set){
  track.style.transform='translateX(0)';track.style.transition='none';
  if(winner)winner.classList.remove('show');
 }
+let randomizerPreviewWinnerClone=null,randomizerPreviewSparkBurst=null;
 function runRandomizerPreview(){
  const set=randomizerSet();if(!set)return;renderRandomizerOverlayPreview(set);
  const wait=$('randomizerPreviewWait'),roulette=$('randomizerPreviewRoulette'),track=$('randomizerPreviewTrack'),winner=$('randomizerPreviewWinner');
  const cards=[...track.children];if(!cards.length){toast('Добавь карточки в рандомайзер для предпросмотра');return}
  if(randomizerPreviewTimer)clearTimeout(randomizerPreviewTimer);
+ const cleanupReveal=()=>{
+  if(randomizerPreviewWinnerClone){randomizerPreviewWinnerClone.remove();randomizerPreviewWinnerClone=null;}
+  if(randomizerPreviewSparkBurst){randomizerPreviewSparkBurst.remove();randomizerPreviewSparkBurst=null;}
+ };
  const reset=()=>{
-  winner.classList.remove('show');roulette.classList.remove('active','pointer-hidden','has-winner');
+  cleanupReveal();
+  winner.classList.remove('show');
+  roulette.classList.remove('active','pointer-hidden','has-winner');
   wait.style.display='';wait.classList.remove('fade-out');
   track.style.transition='none';track.style.transform='translate3d(0,0,0)';
  };
  reset();
- const spinDuration=3.234; // Длительность звука прокрутки, как в отдельном Overlay
+ const spinDuration=3.234;
  wait.classList.add('fade-out');
  randomizerPreviewTimer=setTimeout(()=>{
   wait.style.display='none';roulette.classList.add('active');
   const chosen=Math.max(0,Math.min(cards.length-1,Math.floor(cards.length*.78)));
   const card=cards[chosen],viewport=roulette.clientWidth;
   const end=card.offsetLeft+card.offsetWidth/2-viewport/2;
-  track.style.transform=`translate3d(0,0,0)`;void track.offsetWidth;
+  track.style.transform='translate3d(0,0,0)';void track.offsetWidth;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    track.style.transition=`transform ${spinDuration*1000}ms cubic-bezier(.08,.62,.08,1)`;
    track.style.transform=`translate3d(${-end}px,0,0)`;
   }));
   randomizerPreviewTimer=setTimeout(()=>{
-   roulette.classList.add('pointer-hidden');
+   roulette.classList.add('pointer-hidden','has-winner');
    randomizerPreviewTimer=setTimeout(()=>{
-    winner.style.width=card.offsetWidth+'px';winner.style.height=card.offsetHeight+'px';winner.style.left='50%';
-    roulette.classList.add('has-winner');winner.classList.add('show');
+    const winnerClone=card.cloneNode(true);
+    winnerClone.removeAttribute('id');
+    winnerClone.classList.add('randomizer-preview-winner-clone');
+    winnerClone.setAttribute('aria-hidden','true');
+    winnerClone.style.cssText += ';position:absolute!important;left:50%!important;top:50%!important;z-index:30!important;display:flex!important;flex:0 0 auto!important;width:'+card.offsetWidth+'px!important;min-width:'+card.offsetWidth+'px!important;max-width:'+card.offsetWidth+'px!important;height:'+card.offsetHeight+'px!important;min-height:'+card.offsetHeight+'px!important;margin:0!important;opacity:1!important;transform:translate(-50%,-50%) scale(1);transform-origin:center center!important;pointer-events:none!important;transition:opacity .38s ease!important;will-change:transform,opacity!important;';
+    roulette.append(winnerClone);randomizerPreviewWinnerClone=winnerClone;
+    const items=(set.randomizer?.items||[]);
+    const actionId=card.dataset.previewActionId;
+    const totalWeight=items.reduce((sum,item)=>sum+Math.max(0,Number(item.weight)||0),0);
+    const winningItem=items.find(item=>String(item.actionId)===String(actionId));
+    const winnerChance=totalWeight>0?Math.max(0,Number(winningItem?.weight)||0)/totalWeight*100:0;
+    const sparkTier=winnerChance>=40?'blue':winnerChance>=10?'purple':'gold';
+    const winnerRect=winnerClone.getBoundingClientRect();
+    const sparkBurst=document.createElement('div');
+    sparkBurst.className='roulette-winner-sparks tier-'+sparkTier;
+    sparkBurst.setAttribute('aria-hidden','true');
+    sparkBurst.style.left=(winnerRect.left+winnerRect.width/2)+'px';
+    sparkBurst.style.top=(winnerRect.top+winnerRect.height/2)+'px';
+    const sparkCount=10+Math.floor(Math.random()*6);
+    for(let sparkIndex=0;sparkIndex<sparkCount;sparkIndex++){
+     const spark=document.createElement('i');
+     const angle=(360/sparkCount)*sparkIndex+(Math.random()*20-10);
+     const radians=angle*Math.PI/180;
+     const radiusX=winnerRect.width*(1.08+Math.random()*.10);
+     const radiusY=winnerRect.height*(1.08+Math.random()*.10);
+     const length=winnerRect.width*(.20+Math.random()*.10);
+     const drift=winnerRect.width*(.16+Math.random()*.20);
+     spark.style.left=(Math.cos(radians)*radiusX)+'px';
+     spark.style.top=(Math.sin(radians)*radiusY)+'px';
+     spark.style.setProperty('--spark-length',length+'px');
+     spark.style.setProperty('--spark-angle',angle+'deg');
+     spark.style.setProperty('--spark-rotation',(Math.random()*18-9)+'deg');
+     spark.style.setProperty('--spark-drift-x',(Math.cos(radians)*drift)+'px');
+     spark.style.setProperty('--spark-drift-y',(Math.sin(radians)*drift)+'px');
+     spark.style.setProperty('--spark-delay',(Math.random()*.10)+'s');
+     sparkBurst.append(spark);
+    }
+    document.body.append(sparkBurst);randomizerPreviewSparkBurst=sparkBurst;
+    void winnerClone.offsetWidth;
+    requestAnimationFrame(()=>{
+     winnerClone.classList.add('winner-zoom-sway');
+     sparkBurst.classList.add('burst');
+    });
+    if(typeof playWinnerSound==='function')playWinnerSound(winnerChance);
     randomizerPreviewTimer=setTimeout(()=>{
-     reset();
-    },3000);
+     winnerClone.style.setProperty('opacity','0','important');
+     sparkBurst.classList.add('fade');
+     randomizerPreviewTimer=setTimeout(()=>{reset();},400);
+    },3550);
    },380);
   },spinDuration*1000+100);
  },1850);
@@ -8456,7 +8507,7 @@ body.overlay #randomizerWaitCard .tile:not(.image-mode){overflow:visible!importa
 .randomizer-history-list{display:grid;gap:7px}
 .randomizer-history-row{display:grid;grid-template-columns:minmax(180px,240px) minmax(0,1fr);gap:14px;align-items:center;padding:11px 13px;background:#100e18;border:1px solid var(--line);border-radius:10px}
 .randomizer-history-date{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.randomizer-overlay-preview{position:relative;height:360px;overflow:hidden;border:1px solid #443653;border-radius:13px;background:radial-gradient(ellipse at 50% 50%,#21152f,#08070d 75%);display:flex;align-items:center;justify-content:center}
+.randomizer-overlay-preview{position:relative;height:760px;overflow:hidden;border:1px solid #443653;border-radius:13px;background:radial-gradient(ellipse at 50% 50%,#21152f,#08070d 75%);display:flex;align-items:center;justify-content:center}
 .randomizer-preview-wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity 1.1s cubic-bezier(.22,.61,.36,1),transform 1.1s cubic-bezier(.22,.61,.36,1),filter 1.1s;transform:translateY(0)}
 #randomizerPreviewWait .tile{translate:var(--randomizer-card-x,0px) var(--randomizer-card-y,0px)!important}
 .randomizer-preview-wait.fade-out{opacity:0;transform:translateY(0) scale(.97);filter:blur(7px)}
@@ -8473,13 +8524,24 @@ body.overlay #randomizerWaitCard .tile:not(.image-mode){overflow:visible!importa
 .roulette-page .roulette-shell{transition:opacity 1.1s cubic-bezier(.16,1,.3,1),transform 1.1s cubic-bezier(.16,1,.3,1),filter 1.1s}
 .roulette-page .roulette-winner{opacity:0;transform:translate(-50%,-50%) scale(.92);box-shadow:0 0 0 0 #ffcf5400,0 0 0 #ffcf5400;transition:opacity 1s cubic-bezier(.16,1,.3,1),transform 1s cubic-bezier(.16,1,.3,1),box-shadow 1.2s ease}
 .roulette-page.has-winner .roulette-winner{opacity:1;transform:translate(-50%,-50%) scale(1);box-shadow:0 0 0 5px #ffcf5433,0 0 42px #ffcf54a6}
-@media(max-width:650px){.randomizer-history-row{grid-template-columns:1fr;gap:4px}.randomizer-overlay-preview{height:280px}}
+@media(max-width:650px){.randomizer-history-row{grid-template-columns:1fr;gap:4px}.randomizer-overlay-preview{height:680px}}
 
 /* Winner highlight sits behind the winning card, not over its contents. */
 .roulette-page .roulette-track{position:relative;z-index:9}
 .roulette-page .roulette-winner{z-index:8}
 </style>
 
+<style id="randomizer-preview-live-winner-animation">
+.randomizer-preview-roulette.has-winner .randomizer-preview-track{
+ opacity:0!important;filter:blur(7px)!important;pointer-events:none!important;
+ transition:opacity .42s ease,filter .42s ease!important;
+}
+.randomizer-preview-roulette.has-winner .randomizer-preview-pointer{opacity:0!important}
+.randomizer-preview-winner-clone{transform-origin:center center!important}
+.randomizer-preview-winner-clone.winner-zoom-sway{
+ animation:gifttriggerWinnerZoomSway .62s cubic-bezier(.16,1,.3,1) both!important;
+}
+</style>
 <style id="randomizer-preview-overlay-parity-v111">
 /* Preview uses the same card sizing, ribbon, pointer and winner-frame treatment as the live overlay. */
 .randomizer-overlay-preview .randomizer-preview-roulette{
