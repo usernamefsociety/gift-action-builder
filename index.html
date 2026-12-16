@@ -7891,22 +7891,27 @@ async function randomizerOverlayMode(){
    const sparkBurst=document.createElement('div');
    sparkBurst.className='roulette-winner-sparks tier-'+sparkTier;
    sparkBurst.setAttribute('aria-hidden','true');
-   // Keep the effects in a viewport-level layer so parent overflow cannot clip them.
+   // A fixed viewport layer prevents clipping by the roulette's overflow containers.
    const winnerRect=winnerClone.getBoundingClientRect();
    sparkBurst.style.left=(winnerRect.left+winnerRect.width/2)+'px';
    sparkBurst.style.top=(winnerRect.top+winnerRect.height/2)+'px';
    const sparkCount=10+Math.floor(Math.random()*6);
-   const baseSparkSize=winnerRect.width*.10;
    for(let sparkIndex=0;sparkIndex<sparkCount;sparkIndex++){
     const spark=document.createElement('i');
-    const angle=(360/sparkCount)*sparkIndex+(Math.random()*18-9);
-    const distance=winnerRect.width*(.62+Math.random()*.58);
-    const size=baseSparkSize*(.78+Math.random()*.44);
-    spark.style.setProperty('--spark-angle',angle+'deg');
-    spark.style.setProperty('--spark-distance',distance+'px');
+    const angle=(360/sparkCount)*sparkIndex+(Math.random()*16-8);
+    const radians=angle*Math.PI/180;
+    // Start just outside the card's perimeter, then pop outward as the card grows.
+    const radiusX=winnerRect.width*.53;
+    const radiusY=winnerRect.height*.53;
+    const size=winnerRect.width*(.20+Math.random()*.10);
+    const drift=winnerRect.width*(.12+Math.random()*.12);
+    spark.style.left=(Math.cos(radians)*radiusX)+'px';
+    spark.style.top=(Math.sin(radians)*radiusY)+'px';
     spark.style.setProperty('--spark-size',size+'px');
-    spark.style.setProperty('--spark-rotation',(Math.random()*90-45)+'deg');
-    spark.style.setProperty('--spark-delay',(Math.random()*.12)+'s');
+    spark.style.setProperty('--spark-rotation',(Math.random()*70-35)+'deg');
+    spark.style.setProperty('--spark-drift-x',(Math.cos(radians)*drift)+'px');
+    spark.style.setProperty('--spark-drift-y',(Math.sin(radians)*drift)+'px');
+    spark.style.setProperty('--spark-delay',(Math.random()*.08)+'s');
     sparkBurst.append(spark);
    }
    document.body.append(sparkBurst);
@@ -8696,40 +8701,41 @@ details.randomizer-fold>summary::before{
 
 
 <style id="gifttrigger-randomizer-winner-sparks">
-/* Comic-book starbursts: fixed to the viewport so roulette overflow cannot hide them. */
+/* Comic-book starbursts appear around the winner as its reveal zoom begins. */
 .roulette-winner-sparks{
  position:fixed!important;
  width:1px!important;height:1px!important;
  z-index:2147483000!important;
  display:block!important;overflow:visible!important;
- pointer-events:none!important;opacity:1!important;
+ pointer-events:none!important;
 }
 .roulette-winner-sparks i{
  --spark-color:#39a7ff;
- position:absolute!important;left:0!important;top:0!important;
+ position:absolute!important;
  width:var(--spark-size)!important;height:var(--spark-size)!important;
  display:block!important;
- background:radial-gradient(circle at 42% 38%,#fff 0 12%,#fff7b0 22%,var(--spark-color) 58%,color-mix(in srgb,var(--spark-color) 55%,#111 45%) 100%)!important;
- clip-path:polygon(50% 0%,61% 34%,94% 8%,72% 43%,100% 50%,69% 60%,92% 94%,57% 70%,50% 100%,40% 68%,7% 93%,30% 58%,0% 50%,31% 40%,8% 7%,43% 31%)!important;
- filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px var(--spark-color))!important;
- opacity:0!important;
- transform:translate(-50%,-50%) rotate(var(--spark-rotation)) scale(.08)!important;
+ background:radial-gradient(circle at 38% 32%,#fff 0 10%,#fffbd0 18%,var(--spark-color) 55%,color-mix(in srgb,var(--spark-color) 55%,#111 45%) 100%)!important;
+ clip-path:polygon(50% 0%,61% 31%,91% 8%,70% 39%,100% 50%,70% 61%,92% 94%,59% 70%,50% 100%,40% 70%,7% 93%,30% 60%,0% 50%,30% 40%,8% 7%,41% 30%)!important;
+ filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px var(--spark-color))!important;
+ opacity:0;
+ transform:translate(-50%,-50%) rotate(var(--spark-rotation)) scale(.12);
+ transform-origin:center;
 }
 .roulette-winner-sparks.tier-blue i{--spark-color:#39a7ff}
 .roulette-winner-sparks.tier-purple i{--spark-color:#c05cff}
 .roulette-winner-sparks.tier-gold i{--spark-color:#ffd12e}
 .roulette-winner-sparks.burst i{
- animation:gifttriggerCartoonSpark 1.25s cubic-bezier(.12,.72,.24,1) var(--spark-delay) both!important;
+ animation:gifttriggerCartoonSpark 1.15s cubic-bezier(.16,.8,.24,1) var(--spark-delay) both;
 }
 .roulette-winner-sparks.fade{opacity:0!important;transition:opacity .25s ease!important}
 @keyframes gifttriggerCartoonSpark{
- 0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--spark-rotation)) scale(.08)}
- 13%{opacity:1;transform:translate(-50%,-50%) rotate(calc(var(--spark-rotation) + 18deg)) scale(1.18)}
- 72%{opacity:1;transform:translate(-50%,-50%) rotate(calc(var(--spark-rotation) + 42deg)) translateX(var(--spark-distance)) scale(1)}
- 100%{opacity:0;transform:translate(-50%,-50%) rotate(calc(var(--spark-rotation) + 58deg)) translateX(calc(var(--spark-distance) + 24px)) scale(.25)}
+ 0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--spark-rotation)) scale(.12)}
+ 16%{opacity:1;transform:translate(-50%,-50%) rotate(calc(var(--spark-rotation) + 18deg)) scale(1.12)}
+ 72%{opacity:1;transform:translate(calc(-50% + var(--spark-drift-x)),calc(-50% + var(--spark-drift-y))) rotate(calc(var(--spark-rotation) + 38deg)) scale(1)}
+ 100%{opacity:0;transform:translate(calc(-50% + var(--spark-drift-x)),calc(-50% + var(--spark-drift-y))) rotate(calc(var(--spark-rotation) + 58deg)) scale(.35)}
 }
 @media(prefers-reduced-motion:reduce){
- .roulette-winner-sparks.burst i{animation-duration:.8s!important}
+ .roulette-winner-sparks.burst i{animation-duration:.8s}
 }
 </style>
 
