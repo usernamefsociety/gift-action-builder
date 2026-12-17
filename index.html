@@ -6826,14 +6826,19 @@ function fillTicker(el,items){
        }
        const gift=tile.querySelector('.gift-art');
        if(gift)addDistortedClone(tile,gift,true);
-       const label=tile.querySelector('b');
-       if(label){
-         const rect=label.getBoundingClientRect(),tileRect=tile.getBoundingClientRect();
-         const ghost=document.createElement('span');ghost.className='card-glitch-text';ghost.textContent=label.textContent;ghost.setAttribute('data-glitch',label.textContent);
-         const cs=getComputedStyle(label);
-         Object.assign(ghost.style,{left:(rect.left-tileRect.left)+'px',top:(rect.top-tileRect.top)+'px',width:rect.width+'px',height:rect.height+'px',fontFamily:cs.fontFamily,fontSize:cs.fontSize,fontWeight:cs.fontWeight,lineHeight:cs.lineHeight,textAlign:cs.textAlign,color:cs.color,textShadow:cs.textShadow});
+       const addTextGlitch=(source)=>{
+         if(!source)return;
+         const text=source.textContent.trim();if(!text)return;
+         const rect=source.getBoundingClientRect(),tileRect=tile.getBoundingClientRect();
+         if(!rect.width||!rect.height)return;
+         const ghost=document.createElement('span');ghost.className='card-glitch-text';ghost.textContent=text;ghost.setAttribute('data-glitch',text);
+         const cs=getComputedStyle(source);
+         Object.assign(ghost.style,{left:(rect.left-tileRect.left)+'px',top:(rect.top-tileRect.top)+'px',width:rect.width+'px',height:rect.height+'px',fontFamily:cs.fontFamily,fontSize:cs.fontSize,fontWeight:cs.fontWeight,lineHeight:cs.lineHeight,textAlign:cs.textAlign,color:cs.color,textShadow:cs.textShadow,letterSpacing:cs.letterSpacing});
          tile.appendChild(ghost);
-       }
+       };
+       addTextGlitch(tile.querySelector('b'));
+       // Apply the same synchronized RGB-split text glitch to the numeric gift price.
+       addTextGlitch(tile.querySelector('.gift-price-badge > span'));
      });
    };
    const prepareStageImages=async(stage)=>{
