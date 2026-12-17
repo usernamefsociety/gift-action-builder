@@ -6205,27 +6205,52 @@ function normalizePerSetSettings(data){
 }
 function load(){try{let x=JSON.parse(localStorage.getItem(STORE));if(x&&Array.isArray(x.sets))return normalizePerSetSettings(x)}catch(e){}return initial()}
 let state=load(),chosen=null,editing=null,actionPanelColor=null,chosenTriggerValue=null,chosenTriggerTextSize=null,socket=null,catalogLimit=160;
-function persist(){localStorage.setItem(STORE,JSON.stringify(state));if(currentUser&&active()?.cloudId)cloudSaveActive(false)}
+function saveLocalState(showError=false){
+ try{
+  localStorage.setItem(STORE,JSON.stringify(state));
+  return true;
+ }catch(error){
+  console.error('Local state persistence failed:',error);
+  if(showError)toast('Не удалось сохранить локальные данные в браузере: '+(error?.message||error));
+  return false;
+ }
+}
+function persist(){saveLocalState(false);if(currentUser&&active()?.cloudId)cloudSaveActive(false)}
 let currentUser=null,cloudBusy=false;
+let authSyncQueue=Promise.resolve();
+let authSubscription=null;
+let authReadyResolved=false;
 let currentLicense={plan:'free',expires_at:null,is_active:false};
 const ADMIN_EMAIL='dimaparamonovz@gmail.com';
 function isAdmin(){return String(currentUser?.email||'').toLowerCase()===ADMIN_EMAIL}
 function isPro(){return isAdmin()||currentLicense.is_active===true}
 async function refreshLicense(){
- currentLicense={plan:'free',expires_at:null,is_active:false};
- if(currentUser){
+ if(!currentUser){
+  currentLicense={plan:'free',expires_at:null,is_active:false};
+  updatePlanUi();
+  return true;
+ }
+ const userId=currentUser.id;
+ try{
   const {data,error}=await db.rpc('get_my_license');
-  if(error){console.error('License lookup failed:',error);toast('Не удалось проверить тариф: '+error.message)}
-  else if(Array.isArray(data)&&data[0])currentLicense=data[0];
+  if(error)throw error;
+  if(currentUser?.id!==userId)return false;
+  // An empty successful result means FREE. A failed request does not.
+  currentLicense=(Array.isArray(data)&&data[0])
+   ? data[0]
+   : {plan:'free',expires_at:null,is_active:false};
+  updatePlanUi();
+  if(!document.body.classList.contains('overlay')&&typeof render==='function')render();
+  else if(typeof updateFreeCardLimitUi==='function')updateFreeCardLimitUi();
+  return true;
+ }catch(error){
+  console.error('License lookup failed; keeping last known license:',error);
+  // Do not downgrade PRO or rewrite saved design settings because of a
+  // temporary network/RPC failure.
+  toast('Не удалось проверить тариф. Сохранили последнее известное состояние: '+(error?.message||error));
+  updatePlanUi();
+  return false;
  }
- if(currentUser&&!isPro()){
-  if(state.settings.cardStyle==='graphic'||state.settings.cardStyle==='cyberpunk'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='8bit'||state.settings.cardStyle==='scrolls')state.settings.cardStyle='standard';
-  if(['rotator','rotator-glitch'].includes(state.settings.overlayStyle))state.settings.overlayStyle='ticker';
- }
- updatePlanUi();
- if(!isPro()&&document.getElementById('randomizer')&&!document.getElementById('randomizer').classList.contains('hidden'))switchTab('builder');
- if(!document.body.classList.contains('overlay')&&typeof render==='function')render();
- else if(typeof updateFreeCardLimitUi==='function')updateFreeCardLimitUi();
 }
 function updatePlanUi(){
  const pro=isPro(),badge=$('planBadge');
@@ -6241,12 +6266,8 @@ function applyPlanLocks(){
  if(card){for(const [value,label] of [['graphic','Жидкое Стекло'],['cyberpunk','Киберпанк'],['tile','Плитка'],['8bit','8-bit'],['scrolls','Свитки']]){const opt=card.querySelector(`option[value="${value}"]`);if(opt){opt.disabled=!pro;opt.textContent=pro?label:label+' · PRO'}}}
  if(overlay){for(const value of ['rotator','rotator-glitch']){const opt=overlay.querySelector(`option[value="${value}"]`);if(opt){opt.disabled=!pro;opt.textContent=pro?(value==='rotator'?'Динамический список':'Динамический список — Глитч'):(value==='rotator'?'Динамический список · PRO':'Динамический список — Глитч · PRO')}}}
  if(imageMode){const opt=imageMode.querySelector('option[value="on"]');if(opt){opt.disabled=!pro;opt.textContent=pro?'С изображениями':'С изображениями · PRO'}}
- if(!pro&&state.settings?.imageMode==='on'){
-  state.settings.imageMode='off';
-  const set=typeof active==='function'?active():null;
-  if(set)set.settings={...defaultSettings(),...(set.settings||{}),imageMode:'off'};
-  if(imageMode)imageMode.value='off';
- }
+ // Keep saved PRO-only settings intact. A temporary license lookup failure
+ // or a plan change must not silently rewrite the user's saved configuration.
 }
 function freeCardLimitReached(){return !isPro()&&active().actions.length>=5}
 function freeCardOverLimit(){return !isPro()&&active().actions.length>5}
@@ -6330,7 +6351,7 @@ async function cloudSaveActiveNow(show=true){
   if(error)throw error;
   if(!saved)throw new Error('Облачный набор не найден для обновления. Нажми «Загрузить из облака» и повтори сохранение.');
   set.cloudId=id;set.publicId=saved.public_id||publicId;
-  localStorage.setItem(STORE,JSON.stringify(state));
+  saveLocalState(false);
   if(show)toast('Набор сохранён в облаке');
   return true;
  }catch(e){console.error(e);if(show)toast('Ошибка облачного сохранения: '+(e.message||e));return false}
@@ -6350,7 +6371,31 @@ function authUi(user){
  if(!user)currentLicense={plan:'free',expires_at:null,is_active:false};
  updatePlanUi();
 }
-async function cloudLoadMine(){if(!currentUser)return;const {data,error}=await db.from('gift_sets').select('*').eq('owner_id',currentUser.id).order('updated_at',{ascending:false});if(error){toast('Не удалось загрузить наборы: '+error.message);return}if(!data?.length){toast('В облаке пока нет наборов');return}const sets=data.map(r=>({id:r.id,name:r.title,game:r.game||'',actions:r.config?.actions||[],settings:{...defaultSettings(),...(state.settings||{}),...(r.config?.settings||{})},randomizer:r.config?.randomizer||null,counter:{...defaultCounterConfig(),...(r.config?.counter||{})},giftCatalog:r.config?.giftCatalog||[],cloudId:r.id,publicId:r.public_id,isPublic:r.is_public}));state.sets=sets;state.activeSet=sets[0].id;activateSetSettings(sets[0]);localStorage.setItem(STORE,JSON.stringify(state));render();toast('Загружено наборов: '+sets.length)}
+async function cloudLoadMine(silent=false){
+ const user=currentUser;
+ if(!user)return false;
+ try{
+  const {data,error}=await db.from('gift_sets').select('*').eq('owner_id',user.id).order('updated_at',{ascending:false});
+  if(error)throw error;
+  if(currentUser?.id!==user.id)return false;
+  if(!data?.length){
+   if(!silent)toast('В облаке пока нет наборов');
+   return true;
+  }
+  const sets=data.map(r=>({id:r.id,name:r.title,game:r.game||'',actions:r.config?.actions||[],settings:{...defaultSettings(),...(state.settings||{}),...(r.config?.settings||{})},randomizer:r.config?.randomizer||null,counter:{...defaultCounterConfig(),...(r.config?.counter||{})},giftCatalog:r.config?.giftCatalog||[],cloudId:r.id,publicId:r.public_id,isPublic:r.is_public}));
+  state.sets=sets;
+  state.activeSet=sets[0].id;
+  activateSetSettings(sets[0]);
+  saveLocalState(false);
+  render();
+  if(!silent)toast('Загружено наборов: '+sets.length);
+  return true;
+ }catch(error){
+  console.error('Cloud load failed:',error);
+  if(!silent)toast('Не удалось загрузить наборы: '+(error?.message||error));
+  return false;
+ }
+}
 async function publishActive(){
  if(!currentUser){toast('Сначала войди в облачный аккаунт');return false}
  const set=active();
@@ -6363,7 +6408,7 @@ async function publishActive(){
    .eq('id',set.cloudId).eq('owner_id',currentUser.id);
  if(error){toast('Не удалось опубликовать: '+error.message);return false}
  set.publicId=uniquePublicId;set.isPublic=true;
- localStorage.setItem(STORE,JSON.stringify(state));
+ saveLocalState(false);
  const url=location.href.split('?')[0]+'?overlay='+set.publicId;
  const info=$('publicOverlayInfo');if(info)info.textContent='Публичный Overlay этого набора: '+url;
  toast('У этого набора отдельная ссылка Overlay');
@@ -6384,7 +6429,7 @@ async function ensurePublishedOverlay(){
    if(publishError){toast('Не удалось опубликовать набор: '+publishError.message);return null}
  }
  set.publicId=uniquePublicId;set.isPublic=true;
- localStorage.setItem(STORE,JSON.stringify(state));
+ saveLocalState(false);
  return location.href.split('?')[0]+'?overlay='+uniquePublicId;
 }
 
@@ -6442,8 +6487,10 @@ async function personalCatalogRequest(path,options={}){
 }
 async function loadPersonalCatalog(showToast=false){
  if(!currentUser){setPersonalCatalog([]);$('personalCatalogStatus').textContent='Войди в аккаунт, чтобы подключить свой каталог подарков';$('personalCatalogBadge').textContent='Не подключён';$('personalCatalogMeta').textContent='Для обновления TikTok-аккаунт должен находиться в прямом эфире.';return}
+ const userId=currentUser.id;
  try{
   const result=await personalCatalogRequest('/catalog');
+  if(currentUser?.id!==userId)return;
   if(result.catalog){
    setPersonalCatalog(result.gifts||[]);
    $('tiktokUsername').value=result.catalog.username||'';
@@ -6484,24 +6531,122 @@ async function refreshPersonalCatalog(){
 }
 $('refreshPersonalCatalog').onclick=refreshPersonalCatalog;
 
-async function initAuth(){
- const {data}=await db.auth.getSession();
- authUi(data.session?.user||null);
- await refreshLicense();
- await loadPersonalCatalog(false);
- // Restore the authoritative cloud copy on page reload for signed-in users.
- // Public overlays read this same gift_sets.config row, so editor and overlay stay in sync.
- if(data.session?.user)await cloudLoadMine();
- db.auth.onAuthStateChange(async(_event,session)=>{authUi(session?.user||null);await refreshLicense();await loadPersonalCatalog(false)});
+async function processAuthState(event,session){
+ const user=session?.user||null;
+ const previousUserId=currentUser?.id||null;
+
+ // Token refresh does not require another license/catalog/cloud round-trip.
+ if(event==='TOKEN_REFRESHED'&&user&&previousUserId===user.id){
+  currentUser=user;
+  return;
  }
+
+ if(!user){
+  authUi(null);
+  await loadPersonalCatalog(false);
+  return;
+ }
+
+ authUi(user);
+ const shouldReloadAccountData =
+  event==='INITIAL_SESSION' ||
+  event==='SIGNED_IN' ||
+  previousUserId!==user.id;
+ if(!shouldReloadAccountData)return;
+
+ await refreshLicense();
+ if(currentUser?.id!==user.id)return;
+ await loadPersonalCatalog(false);
+ if(currentUser?.id!==user.id)return;
+ await cloudLoadMine(event==='INITIAL_SESSION');
+}
+
+function queueAuthStateSync(event,session){
+ // Never await Supabase calls from inside onAuthStateChange. Queue work so
+ // the auth callback returns synchronously and releases the internal auth lock.
+ const task=authSyncQueue.catch(error=>{
+  console.error('Previous auth synchronization failed:',error);
+ }).then(()=>processAuthState(event,session));
+ authSyncQueue=task.catch(error=>{
+  console.error('Auth synchronization failed:',error);
+  toast('Не удалось обновить состояние аккаунта: '+(error?.message||error));
+ });
+ return authSyncQueue;
+}
+
+async function initAuth(){
+ if(authSubscription)return;
+ let resolveInitialSession;
+ const authReady=new Promise(resolve=>{resolveInitialSession=resolve});
+ const {data:{subscription}}=db.auth.onAuthStateChange((event,session)=>{
+  // Intentionally synchronous: do not make this callback async and do not
+  // return a promise from it.
+  const task=queueAuthStateSync(event,session);
+  if(event==='INITIAL_SESSION'&&!authReadyResolved){
+   task.finally(()=>{
+    if(!authReadyResolved){
+     authReadyResolved=true;
+     resolveInitialSession();
+    }
+   });
+  }
+ });
+ authSubscription=subscription;
+ await authReady;
+}
 
 $('liveFestCopyBtn').onclick=async()=>{const url=new URL('live-fest.html',window.location.href).href;const btn=$('liveFestCopyBtn');try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(url)}else{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('copy failed')}const old=btn.textContent;btn.textContent='Ссылка скопирована';toast('Ссылка на оверлей Live Fest скопирована');setTimeout(()=>{btn.textContent=old},1800)}catch(e){toast('Не удалось скопировать ссылку. Открой оверлей и скопируй адрес из браузера')}};
 $('authToggle').onclick=()=>document.body.classList.toggle('auth-open');
 document.addEventListener('click',e=>{if(document.body.classList.contains('auth-open')&&!e.target.closest('#accountPanel')&&!e.target.closest('#authToggle'))document.body.classList.remove('auth-open')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('auth-open')});
-$('signInBtn').onclick=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){toast('Введи email и пароль');return}const {data,error}=await db.auth.signInWithPassword({email,password});if(error){toast('Ошибка входа: '+error.message);return}authUi(data.user);await refreshLicense();document.body.classList.remove('auth-open');toast('Вход выполнен');await cloudLoadMine();await loadPersonalCatalog(false)};
-$('signUpBtn').onclick=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){toast('Введи email и пароль');return}if(password.length<8){toast('Пароль должен содержать минимум 8 символов');return}const emailRedirectTo=window.location.origin+window.location.pathname;const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo}});if(error){toast('Ошибка регистрации: '+error.message);return}if(data.session){authUi(data.user);await refreshLicense();document.body.classList.remove('auth-open');toast('Аккаунт создан');}else{toast('Аккаунт создан. Проверь почту и подтверди регистрацию.')}};
-$('signOutBtn').onclick=async()=>{const {error}=await db.auth.signOut();if(error){toast('Ошибка выхода: '+error.message);return}authUi(null);await refreshLicense();await loadPersonalCatalog(false);toast('Вы вышли из аккаунта')};
+$('signInBtn').onclick=async()=>{
+ const email=$('authEmail').value.trim(),password=$('authPassword').value;
+ if(!email||!password){toast('Введи email и пароль');return}
+ const button=$('signInBtn');button.disabled=true;
+ try{
+  const {error}=await db.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  document.body.classList.remove('auth-open');
+  toast('Вход выполнен');
+  await authSyncQueue;
+ }catch(error){
+  console.error('Sign-in failed:',error);
+  toast('Ошибка входа: '+(error?.message||error));
+ }finally{button.disabled=false}
+};
+$('signUpBtn').onclick=async()=>{
+ const email=$('authEmail').value.trim(),password=$('authPassword').value;
+ if(!email||!password){toast('Введи email и пароль');return}
+ if(password.length<8){toast('Пароль должен содержать минимум 8 символов');return}
+ const button=$('signUpBtn');button.disabled=true;
+ try{
+  const emailRedirectTo=window.location.origin+window.location.pathname;
+  const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo}});
+  if(error)throw error;
+  if(data.session){
+   document.body.classList.remove('auth-open');
+   toast('Аккаунт создан');
+   await authSyncQueue;
+  }else{
+   toast('Аккаунт создан. Проверь почту и подтверди регистрацию.');
+  }
+ }catch(error){
+  console.error('Sign-up failed:',error);
+  toast('Ошибка регистрации: '+(error?.message||error));
+ }finally{button.disabled=false}
+};
+$('signOutBtn').onclick=async()=>{
+ const button=$('signOutBtn');button.disabled=true;
+ try{
+  const {error}=await db.auth.signOut();
+  if(error)throw error;
+  await authSyncQueue;
+  toast('Вы вышли из аккаунта');
+ }catch(error){
+  console.error('Sign-out failed:',error);
+  toast('Ошибка выхода: '+(error?.message||error));
+ }finally{button.disabled=false}
+};
 $('cloudLoadBtn').onclick=cloudLoadMine;
 async function adminSetLicense(plan){
  if(!isAdmin()){toast('Нет административных прав');return}
@@ -6528,8 +6673,8 @@ $('cloudSaveBtn').onclick=async()=>{
  previewSettingsFromControls();
  storeActiveSettings();
  active().name=$('setName').value.trim()||'Новый набор';
- localStorage.setItem(STORE,JSON.stringify(state));
- if(!currentUser){document.body.classList.add('auth-open');toast('Настройки сохранены локально. Войди в аккаунт, чтобы сохранить набор в облако');return}
+ const localSaved=saveLocalState(false);
+ if(!currentUser){document.body.classList.add('auth-open');toast(localSaved?'Настройки сохранены локально. Войди в аккаунт, чтобы сохранить набор в облако':'Не удалось сохранить локальные данные. Войди в аккаунт и попробуй облачное сохранение');return}
  await cloudSaveActive(true);
  renderSets();
 };
@@ -6659,7 +6804,7 @@ async function counterRpc(delta,reset=false){
   const args=reset?{p_public_id:set.publicId,p_value:0}:{p_public_id:set.publicId,p_delta:Math.trunc(Number(delta)||0)};
   const {data,error}=await db.rpc(fn,args);
   if(error)throw error;
-  const value=Number(data??0);c.value=value;$('counterValue').value=String(value);updateCounterPreview();localStorage.setItem(STORE,JSON.stringify(state));return value;
+  const value=Number(data??0);c.value=value;$('counterValue').value=String(value);updateCounterPreview();saveLocalState(false);return value;
  }
  c.value=reset?0:c.value+Math.trunc(Number(delta)||0);
  $('counterValue').value=String(c.value);updateCounterPreview();persist();return c.value;
@@ -7315,7 +7460,7 @@ async function publishRandomizer(set){
   if(pubError){toast('Не удалось опубликовать Overlay: '+pubError.message);return null}
  }
  set.publicId=publicId;set.isPublic=true;set.randomizer.publicId=publicId;
- localStorage.setItem(STORE,JSON.stringify(state));
+ saveLocalState(false);
  return location.href.split('?')[0]+'?randomizer='+publicId;
 }
 $('saveRandomizer').onclick=async()=>{
@@ -7331,7 +7476,7 @@ $('saveRandomizer').onclick=async()=>{
  if(randomizerCardRemoveImage&&randomizerCardConfig(set).imageUrl)await deleteActionImageByUrl(randomizerCardConfig(set).imageUrl);
  if(randomizerCardRemoveImage)cardSettings.imageUrl='';
  set.randomizer={...(set.randomizer||{}),name:$('randomizerName').value.trim()||set.name+' — Рандомайзер',items,cardSettings,overlaySoundVolume:Math.max(0,Math.min(100,Number($('randomizerOverlaySoundVolume').value)||0)),updatedAt:new Date().toISOString()};
- localStorage.setItem(STORE,JSON.stringify(state));
+ saveLocalState(false);
  if(!currentUser){toast('Для отдельного Overlay войди в аккаунт и сохрани набор в облако');renderRandomizer();return}
  const saved=await cloudSaveActive(false);
  if(!saved){toast('Не удалось сохранить настройки в облако');return}
@@ -7347,7 +7492,7 @@ function pickWeightedRandom(items){
  for(const item of items){r-=item.weight;if(r<0)return item}
  return items[items.length-1];
 }
-$('clearRandomizerHistory').onclick=async()=>{const set=randomizerSet();if(!set)return;if(!confirm('Очистить всю историю результатов этого рандомайзера?'))return;set.randomizer.history=[];localStorage.setItem(STORE,JSON.stringify(state));if(currentUser)await cloudSaveActive(false);renderRandomizerHistory(set);toast('История очищена')};
+$('clearRandomizerHistory').onclick=async()=>{const set=randomizerSet();if(!set)return;if(!confirm('Очистить всю историю результатов этого рандомайзера?'))return;set.randomizer.history=[];saveLocalState(false);if(currentUser)await cloudSaveActive(false);renderRandomizerHistory(set);toast('История очищена')};
 $('launchRandomizer').onclick=async()=>{
  const set=randomizerSet();if(!set?.cloudId||!set.randomizer?.publicId){toast('Сначала сохрани рандомайзер');return}
  const items=(set.randomizer.items||[]).map(x=>({...x,weight:Number(x.weight)||1})).filter(x=>set.actions.some(a=>String(a.id)===String(x.actionId)));
@@ -7359,7 +7504,7 @@ $('launchRandomizer').onclick=async()=>{
  set.randomizer.run={id:crypto.randomUUID(),winnerActionId:winner.id,startedAt:new Date().toISOString()};
  set.randomizer.history=Array.isArray(set.randomizer.history)?set.randomizer.history:[];set.randomizer.history.unshift({id:set.randomizer.run.id,startedAt:set.randomizer.run.startedAt,result:winner.action});set.randomizer.history=set.randomizer.history.slice(0,200);
  set.randomizer.lastWinnerName=winner.action;
- state.activeSet=set.id;activateSetSettings(set);localStorage.setItem(STORE,JSON.stringify(state));
+ state.activeSet=set.id;activateSetSettings(set);saveLocalState(false);
  // A spin only changes the run marker and history. Update the already-linked
  // cloud row directly instead of running the full save flow (which performs
  // an ownership lookup and then a full config upsert/update).
@@ -7387,7 +7532,7 @@ window.openSavedSet = function(id){
  if(!target){toast('Не удалось найти этот набор');return false}
  state.activeSet=target.id;
  activateSetSettings(target);
- localStorage.setItem(STORE,JSON.stringify(state));
+ saveLocalState(false);
  render();
  /* Directly activate the editor panel, independently of delegated nav handlers. */
  document.querySelectorAll('.tab').forEach(tab=>{
@@ -7720,7 +7865,7 @@ $('showGiftIcon').onchange=()=>schedulePreview(true);$('showGiftPrice').onchange
 $('applyOverlay').onclick=async()=>{
  previewSettingsFromControls();
  storeActiveSettings();
- localStorage.setItem(STORE,JSON.stringify(state));
+ saveLocalState(false);
  renderTicker();
  if(currentUser)await cloudSaveActive(true);
  else toast('Настройки сохранены локально. Войди в аккаунт для облачного Overlay.');
