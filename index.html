@@ -7002,6 +7002,21 @@ function fillTicker(el,items){
  const oneCycle=items.repeat(repeats);
  el.innerHTML=`<div class="ticker-group">${oneCycle}</div><div class="ticker-group" aria-hidden="true">${oneCycle}</div>`;
  el.style.width=vertical?'100%':'max-content';el.style.minWidth=vertical?'0':'max-content';
+ /* In vertical ticker mode graphic cards keep a fixed artwork height while
+    their captions are absolutely positioned and may extend below that box.
+    Measure the real caption overflow and add it to the card's flow spacing,
+    so one- and two-line captions produce an even visible gap between cards.
+    Apply to both duplicated groups to keep the loop seam identical. */
+ if(vertical&&['graphic','cyberpunk','tile','8bit','scrolls'].includes(state.settings.cardStyle)){
+  el.querySelectorAll('.ticker-group .tile.graphic-tile').forEach(tile=>{
+   const caption=tile.querySelector('b');
+   if(!caption||getComputedStyle(caption).display==='none')return;
+   const tileRect=tile.getBoundingClientRect();
+   const captionRect=caption.getBoundingClientRect();
+   const overflow=Math.max(0,captionRect.bottom-tileRect.bottom);
+   tile.style.marginBottom=(8+Math.ceil(overflow)+2)+'px';
+  });
+ }
  const first=el.querySelector('.ticker-group');
  const cycleRect=first.getBoundingClientRect();
  const cycleSize=Math.ceil(vertical?cycleRect.height:cycleRect.width);
