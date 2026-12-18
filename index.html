@@ -8880,5 +8880,32 @@ details.randomizer-fold>summary::before{
 @media(prefers-reduced-motion:reduce){
  .roulette-winner-sparks.burst i{animation-duration:.8s}
 }
+
+
+/* GIFTTRIGGER fix: prevent Neon card artwork/glow from being clipped in both Dynamic List overlays. */
+#app .preview:has(.ticker.rotator-host .tile.neon-tile),
+#app .preview:has(.ticker.rotator-host .tile.neon-tile) .tickerwrap,
+#app .preview:has(.ticker.rotator-host .tile.neon-tile) .ticker.rotator-host,
+#app .preview:has(.ticker.rotator-host .tile.neon-tile) .rotator-stage,
+body.overlay .overlaypage:has(.ticker.rotator-host .tile.neon-tile),
+body.overlay .overlaypage:has(.ticker.rotator-host .tile.neon-tile) .tickerwrap,
+body.overlay .ticker.rotator-host:has(.tile.neon-tile),
+body.overlay .ticker.rotator-host:has(.tile.neon-tile) .rotator-stage {
+  overflow:visible!important;
+  clip-path:none!important;
+  contain:none!important;
+}
+#app .ticker.rotator-host .rotator-stage .tile.graphic-tile.neon-tile,
+body.overlay .ticker.rotator-host .rotator-stage .tile.graphic-tile.neon-tile {
+  overflow:visible!important;
+  clip-path:none!important;
+}
+#app .ticker.rotator-host .rotator-stage .tile.graphic-tile.neon-tile .panel-art,
+body.overlay .ticker.rotator-host .rotator-stage .tile.graphic-tile.neon-tile .panel-art {
+  object-fit:contain!important;
+  object-position:center center!important;
+  max-width:none!important;
+  max-height:none!important;
+}
 </style>
 
