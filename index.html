@@ -13,7 +13,7 @@ body.overlay.vertical-overlay .ticker-group,
 #app body.vertical-overlay .ticker-group{
   row-gap:var(--gap,22px)!important;
   gap:var(--gap,22px)!important;
-  padding-bottom:var(--gap,22px)!important;
+  padding-bottom:0!important;
   padding-right:0!important;
   box-sizing:content-box!important;
 }
@@ -7053,13 +7053,22 @@ function fillTicker(el,items){
     so one- and two-line captions produce an even visible gap between cards.
     Apply to both duplicated groups to keep the loop seam identical. */
  if(vertical&&['graphic','cyberpunk','tile','8bit','scrolls'].includes(state.settings.cardStyle)){
-  el.querySelectorAll('.ticker-group .tile.graphic-tile').forEach(tile=>{
-   const caption=tile.querySelector('b');
-   if(!caption||getComputedStyle(caption).display==='none')return;
-   const tileRect=tile.getBoundingClientRect();
-   const captionRect=caption.getBoundingClientRect();
-   const overflow=Math.max(0,captionRect.bottom-tileRect.bottom);
-   tile.style.marginBottom=Math.ceil(overflow)+'px';
+  el.querySelectorAll('.ticker-group').forEach(group=>{
+   const tiles=Array.from(group.querySelectorAll(':scope > .tile'));
+   tiles.forEach((tile,index)=>{
+    const caption=tile.querySelector('b');
+    let overflow=0;
+    if(caption&&getComputedStyle(caption).display!=='none'){
+     const tileRect=tile.getBoundingClientRect();
+     const captionRect=caption.getBoundingClientRect();
+     overflow=Math.max(0,captionRect.bottom-tileRect.bottom);
+    }
+    /* The caption extends outside the fixed-height graphic tile.
+       Reserve that exact space, then add the user-selected gap only
+       after the final item so the loop seam matches every inner gap. */
+    const seamGap=index===tiles.length-1?Math.max(0,Number(state.settings.spacing)||0):0;
+    tile.style.marginBottom=(Math.ceil(overflow)+seamGap)+'px';
+   });
   });
  }
  const first=el.querySelector('.ticker-group');
