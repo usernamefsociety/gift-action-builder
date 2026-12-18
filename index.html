@@ -19,15 +19,34 @@ button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--li
   -webkit-box-decoration-break:clone;
 }
 
-/* Fit neon-card caption background to the actual caption text, not the card width. */
-.graphic-tile b{
-  width:max-content!important;
-  max-width:none!important;
-  min-width:0!important;
+
+
+/* Unified caption backdrop sizing across every overlay/card style.
+   Positioning remains owned by each style; only the caption box dimensions are normalized. */
+.ticker .tile>b,
+.ticker .graphic-tile>b,
+.ticker-group .tile>b,
+.ticker-group .graphic-tile>b,
+.grid-wobble-host .tile>b,
+.grid-wobble-host .graphic-tile>b,
+.dynamic-list .tile>b,
+.dynamic-list .graphic-tile>b,
+.overlaypage .tile>b,
+.overlaypage .graphic-tile>b,
+#randomizerCardPreview .tile>b,
+#randomizerWaitCard .tile>b{
   box-sizing:border-box!important;
+  width:max-content!important;
+  min-width:0!important;
+  max-width:calc(100vw - 10px)!important;
+  padding:var(--caption-bg-padding,0px)!important;
+  border-radius:var(--caption-bg-radius,12px)!important;
+  background:var(--caption-bg-color,transparent)!important;
+  border:var(--caption-bg-border,0px solid transparent)!important;
+  white-space:pre-line;
+  box-decoration-break:clone;
+  -webkit-box-decoration-break:clone;
 }
-.graphic-tile b::before,
-.graphic-tile b::after{max-width:none!important}
 
 .tile img{filter:drop-shadow(0 2px 7px #0008)}.tile img.gift-art{filter:var(--gift-glow-filter,drop-shadow(0 2px 7px #0008))!important}@keyframes move{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(0px - var(--cycle-distance, 0px)),0,0)}}.catalogmodal{width:min(850px,calc(100% - 22px));max-height:min(88vh,900px);background:#171522;color:var(--text);border:1px solid #49355f;border-radius:16px;padding:0;overflow:hidden}.catalogmodal::backdrop{background:#05040ac9;backdrop-filter:blur(4px)}.modalhead{padding:18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.modalbody{padding:16px}.cataloggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;overflow:auto;max-height:48vh;margin-top:12px;padding-right:4px}.catalogitem{background:#100e18;border:1px solid var(--line);border-radius:11px;padding:10px 7px;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}.catalogitem:hover{background:#30243f;border-color:var(--accent)}.catalogitem img{width:58px;height:58px;object-fit:contain}.catalogitem span{font-size:11px;text-align:center;overflow-wrap:anywhere}.catalogitem .gift-price{font-size:10px;color:#c8a5f0;font-weight:700}.selectedgift{display:flex;align-items:center;gap:10px;background:#100e18;border:1px solid var(--line);padding:9px;border-radius:10px}.selectedgift img{width:50px;height:50px;object-fit:contain}.rangeval{color:#fff;font-variant-numeric:tabular-nums}.toast{position:fixed;right:20px;bottom:20px;background:#30243f;border:1px solid #634b7b;padding:12px 16px;border-radius:10px;display:none;z-index:10}
 @media(max-width:800px){.app{padding:13px}.layout{grid-template-columns:1fr}.nav{flex-direction:row;overflow:auto}.nav button{white-space:nowrap}.grid2,.formgrid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.panel{padding:14px}}
