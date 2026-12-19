@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { createClient } from '@supabase/supabase-js';
 import { TikTokLiveConnection } from '@tokioapp/connector';
+import { registerLikesRoutes } from './likes-routes.mjs';
 
 const required = ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'];
 for (const key of required) {
@@ -30,7 +31,9 @@ app.use(cors({
   },
   credentials: false
 }));
-app.use(express.json({ limit: '64kb' }));
+app.use(express.json({ limit: '4mb' }));
+
+registerLikesRoutes(app, { anon, admin });
 
 const port = Number(process.env.PORT || 3000);
 const lastRequestByUser = new Map();
