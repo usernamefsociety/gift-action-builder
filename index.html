@@ -1311,7 +1311,8 @@ body.ticker-accent-selected #app .preview .tickerwrap{
   <div class="field"><label>Email пользователя</label><input id="licenseEmail" type="email" placeholder="user@example.com"></div>
   <div class="field"><label>Действует до (оставь пустым для бессрочного PRO)</label><input id="licenseExpiry" type="datetime-local"></div>
  </div>
- <div class="actions" style="margin-top:12px"><button class="primary" id="grantProBtn">Активировать / продлить PRO</button><button class="danger" id="revokeProBtn">Отключить PRO (FREE)</button></div>
+ <div class="actions" style="margin-top:12px"><button class="primary" id="grantProBtn">Активировать / продлить PRO</button><button class="danger" id="revokeProBtn">Отключить PRO (FREE)</button>
+<button type="button" id="unbindDeviceBtn">Отвязать ПК (Like Studio)</button></div>
  <div class="notice" style="margin-top:12px">Операции выполняются серверной функцией Supabase. Административные права проверяются на сервере по email.</div>
  <div id="adminResult" class="sub" style="margin-top:10px"></div>
  </section>
@@ -8617,6 +8618,36 @@ document.getElementById('captionBgOpacity')?.addEventListener('input',e=>{const 
 .giftcard.dragging{opacity:.42;border-style:dashed}
 .giftcard.drag-over{border-color:#a77be8;box-shadow:0 0 0 2px #a77be833}
 </style>
+<script>
+document.getElementById("unbindDeviceBtn")?.addEventListener("click", async () => {
+  const email = (document.getElementById("licenseEmail")?.value || "").trim();
+  const out = document.getElementById("adminResult");
+  if (!email) {
+    if (out) out.textContent = "Введите email пользователя для отвязки ПК.";
+    return;
+  }
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session?.access_token) {
+      if (out) out.textContent = "Сначала войдите в аккаунт администратора.";
+      return;
+    }
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/like-studio-auth`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${session.access_token}`,
+        "apikey": SUPABASE_KEY,
+      },
+      body: JSON.stringify({ action: "unbind", email }),
+    });
+    const res = await resp.json();
+    if (out) out.textContent = res.ok ? res.message : ("Ошибка: " + (res.error || "неизвестно"));
+  } catch (e) {
+    if (out) out.textContent = "Ошибка сети: " + e;
+  }
+});
+</script>
 </body>
 <style>
 /* v1.14: TikFinity gift pulse for action cards in every overlay style */
