@@ -1297,7 +1297,22 @@ body.ticker-accent-selected #app .preview .tickerwrap{
 </header>
 <div class="layout"><aside class="side"><div class="nav"><button class="active" data-tab="builder">✦ Конструктор действий</button><button data-tab="sets">▤ Наборы</button><button data-tab="randomizer">✧ Рандомайзер</button><button data-tab="counter">▣ Счётчик</button><button id="adminNav" data-tab="adminTab" class="hidden">⚙ Администрирование</button></div><div class="hint"></div></aside>
 <main class="main">
-<section class="panel" id="accountPanel"><div class="panelhead"><div><h2>Облачный аккаунт</h2><div class="sub" id="authStatus">Войди или зарегистрируйся, чтобы сохранять наборы в облаке</div></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><span class="pill" id="cloudBadge">Локальный режим</span><span class="pill" id="planBadge">FREE</span></div></div><div class="formgrid"><div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label>Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Минимум 8 символов"></div></div><div class="actions" style="margin-top:12px"><button class="primary" id="signInBtn">Войти</button><button id="signUpBtn">Создать аккаунт</button><button id="signOutBtn" class="hidden">Выйти</button><button id="cloudLoadBtn" class="hidden">Загрузить мои наборы</button><button type="button" id="liveFestCopyBtn">Оверлей для Live Fest</button></div><div class="sub" id="planDescription" style="margin-top:9px">FREE: до 5 карточек и 1 облачного набора. PRO открывает все функции.</div>
+<section class="panel" id="accountPanel"><div class="panelhead"><div><h2>Облачный аккаунт</h2><div class="sub" id="authStatus">Войди или зарегистрируйся, чтобы сохранять наборы в облаке</div></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><span class="pill" id="cloudBadge">Локальный режим</span><span class="pill" id="planBadge">FREE</span></div></div><div class="formgrid"><div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label>Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Минимум 8 символов"></div></div><div class="actions" style="margin-top:12px"><button class="primary" id="signInBtn">Войти</button><button id="signUpBtn">Создать аккаунт</button><button type="button" id="forgotPasswordBtn">Восстановить пароль</button><button id="signOutBtn" class="hidden">Выйти</button><button id="cloudLoadBtn" class="hidden">Загрузить мои наборы</button><button type="button" id="liveFestCopyBtn">Оверлей для Live Fest</button></div><div id="passwordRecoveryForm" class="password-recovery-form hidden" style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px">
+ <h3 style="margin:0 0 8px">Создание нового пароля</h3>
+ <div class="sub" style="margin-bottom:10px">Введите новый пароль для своего аккаунта.</div>
+ <div class="field">
+  <label for="newAuthPassword">Новый пароль</label>
+  <input id="newAuthPassword" type="password" autocomplete="new-password" placeholder="Минимум 8 символов">
+ </div>
+ <div class="field" style="margin-top:9px">
+  <label for="confirmAuthPassword">Повторите новый пароль</label>
+  <input id="confirmAuthPassword" type="password" autocomplete="new-password" placeholder="Повторите пароль">
+ </div>
+ <div class="actions" style="margin-top:10px">
+  <button type="button" class="primary" id="saveNewPasswordBtn">Сохранить новый пароль</button>
+ </div>
+</div>
+<div class="sub" id="planDescription" style="margin-top:9px">FREE: до 5 карточек и 1 облачного набора. PRO открывает все функции.</div>
 <div class="personal-catalog" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">
  <div class="panelhead"><div><h3 style="margin:0">Мой каталог TikTok</h3><div class="sub" id="personalCatalogStatus">Войди в аккаунт, чтобы подключить свой каталог подарков</div></div><span class="pill" id="personalCatalogBadge">Не подключён</span></div>
  <div class="formgrid" style="margin-top:10px"><div class="field"><label for="tiktokUsername">Ник TikTok (без @)</label><input id="tiktokUsername" placeholder="username" maxlength="24" autocomplete="off"></div>
@@ -6461,6 +6476,7 @@ function authUi(user){
  $('authToggle').textContent=user?('Аккаунт · '+user.email):'Войти в аккаунт';
  $('signInBtn').classList.toggle('hidden',!!user);
  $('signUpBtn').classList.toggle('hidden',!!user);
+ $('forgotPasswordBtn').classList.toggle('hidden',!!user);
  $('signOutBtn').classList.toggle('hidden',!user);
  $('cloudLoadBtn').classList.toggle('hidden',!user);
  $('cloudSaveBtn').classList.remove('hidden');
@@ -6602,23 +6618,110 @@ async function refreshPersonalCatalog(){
 }
 $('refreshPersonalCatalog').onclick=refreshPersonalCatalog;
 
+const AUTH_SITE_URL='https://gifttrigger.pages.dev/';
+function authRedirectUrl(flow){
+ const url=new URL(AUTH_SITE_URL);
+ url.searchParams.set('auth',flow);
+ return url.toString();
+}
+function showPasswordRecoveryForm(){
+ document.body.classList.add('auth-open');
+ $('passwordRecoveryForm').classList.remove('hidden');
+ $('newAuthPassword').focus();
+}
+function hidePasswordRecoveryForm(){
+ $('passwordRecoveryForm').classList.add('hidden');
+ $('newAuthPassword').value='';
+ $('confirmAuthPassword').value='';
+}
+async function handleAuthReturn(session){
+ const params=new URLSearchParams(window.location.search);
+ const flow=params.get('auth');
+ const authError=params.get('error_description')||params.get('error');
+ if(authError){
+  toast('Ошибка подтверждения: '+decodeURIComponent(authError.replace(/\+/g,' ')),5000);
+  params.delete('error');params.delete('error_description');params.delete('error_code');
+  const clean=window.location.pathname+(params.toString()?'?'+params.toString():'')+window.location.hash;
+  history.replaceState({},document.title,clean);
+  return;
+ }
+ if(flow==='confirmed'){
+  if(session?.user){
+   await db.auth.signOut();
+   authUi(null);
+  }
+  hidePasswordRecoveryForm();
+  document.body.classList.add('auth-open');
+  toast('Почта подтверждена. Выполните вход.',5000);
+  params.delete('auth');
+  history.replaceState({},document.title,window.location.pathname+(params.toString()?'?'+params.toString():'')+window.location.hash);
+ }else if(flow==='recovery'&&session){
+  showPasswordRecoveryForm();
+ }
+}
 async function initAuth(){
  const {data}=await db.auth.getSession();
  authUi(data.session?.user||null);
  await refreshLicense();
  await loadPersonalCatalog(false);
+ await handleAuthReturn(data.session);
  // Restore the authoritative cloud copy on page reload for signed-in users.
  // Public overlays read this same gift_sets.config row, so editor and overlay stay in sync.
  if(data.session?.user)await cloudLoadMine();
- db.auth.onAuthStateChange(async(_event,session)=>{authUi(session?.user||null);await refreshLicense();await loadPersonalCatalog(false)});
- }
-
+ db.auth.onAuthStateChange((event,session)=>{
+  authUi(session?.user||null);
+  if(event==='PASSWORD_RECOVERY'){
+   showPasswordRecoveryForm();
+   toast('Подтвердите создание нового пароля.',4000);
+  }else if(event==='SIGNED_IN'&&new URLSearchParams(location.search).get('auth')==='recovery'){
+   showPasswordRecoveryForm();
+  }
+  // Avoid awaiting Supabase calls inside onAuthStateChange.
+  Promise.resolve().then(async()=>{
+   await refreshLicense();
+   await loadPersonalCatalog(false);
+  });
+ });
+}
 $('liveFestCopyBtn').onclick=async()=>{const url=new URL('live-fest.html',window.location.href).href;const btn=$('liveFestCopyBtn');try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(url)}else{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('copy failed')}const old=btn.textContent;btn.textContent='Ссылка скопирована';toast('Ссылка на оверлей Live Fest скопирована');setTimeout(()=>{btn.textContent=old},1800)}catch(e){toast('Не удалось скопировать ссылку. Открой оверлей и скопируй адрес из браузера')}};
 $('authToggle').onclick=()=>document.body.classList.toggle('auth-open');
 document.addEventListener('click',e=>{if(document.body.classList.contains('auth-open')&&!e.target.closest('#accountPanel')&&!e.target.closest('#authToggle'))document.body.classList.remove('auth-open')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('auth-open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('passwordRecoveryForm').classList.contains('hidden'))return;if(e.key==='Escape')document.body.classList.remove('auth-open')});
 $('signInBtn').onclick=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){toast('Введи email и пароль');return}const {data,error}=await db.auth.signInWithPassword({email,password});if(error){toast('Ошибка входа: '+error.message);return}authUi(data.user);await refreshLicense();document.body.classList.remove('auth-open');toast('Вход выполнен');await cloudLoadMine();await loadPersonalCatalog(false)};
-$('signUpBtn').onclick=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){toast('Введи email и пароль');return}if(password.length<8){toast('Пароль должен содержать минимум 8 символов');return}const emailRedirectTo=window.location.origin+window.location.pathname;const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo}});if(error){toast('Ошибка регистрации: '+error.message);return}if(data.session){authUi(data.user);await refreshLicense();document.body.classList.remove('auth-open');toast('Аккаунт создан');}else{toast('Аккаунт создан. Проверь почту и подтверди регистрацию.')}};
+$('signUpBtn').onclick=async()=>{
+ const email=$('authEmail').value.trim(),password=$('authPassword').value;
+ if(!email||!password){toast('Введи email и пароль');return}
+ if(password.length<8){toast('Пароль должен содержать минимум 8 символов');return}
+ const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:authRedirectUrl('confirmed')}});
+ if(error){toast('Ошибка регистрации: '+error.message);return}
+ if(data.session){authUi(data.user);await refreshLicense();document.body.classList.remove('auth-open');toast('Аккаунт создан');}
+ else{toast('Аккаунт создан. Проверь почту и подтверди регистрацию.',4500);}
+};
+$('forgotPasswordBtn').onclick=async()=>{
+ const email=$('authEmail').value.trim();
+ if(!email){$('authEmail').focus();toast('Сначала введи email, на который зарегистрирован аккаунт');return}
+ const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:authRedirectUrl('recovery')});
+ if(error){toast('Не удалось отправить письмо: '+error.message,5000);return}
+ toast('Письмо для восстановления пароля отправлено. Проверь почту.',5000);
+};
+$('saveNewPasswordBtn').onclick=async()=>{
+ const password=$('newAuthPassword').value,confirm=$('confirmAuthPassword').value;
+ if(!password||!confirm){toast('Заполни оба поля нового пароля');return}
+ if(password.length<8){toast('Пароль должен содержать минимум 8 символов');return}
+ if(password!==confirm){toast('Пароли не совпадают');return}
+ const button=$('saveNewPasswordBtn');button.disabled=true;
+ try{
+  const {error}=await db.auth.updateUser({password});
+  if(error)throw error;
+  hidePasswordRecoveryForm();
+  await db.auth.signOut();
+  authUi(null);
+  document.body.classList.add('auth-open');
+  $('authPassword').value='';
+  toast('Пароль успешно изменён. Выполните вход.',5000);
+ }catch(error){toast('Не удалось изменить пароль: '+error.message,5000)}
+ finally{button.disabled=false}
+};
 $('signOutBtn').onclick=async()=>{const {error}=await db.auth.signOut();if(error){toast('Ошибка выхода: '+error.message);return}authUi(null);await refreshLicense();await loadPersonalCatalog(false);toast('Вы вышли из аккаунта')};
 $('cloudLoadBtn').onclick=cloudLoadMine;
 async function adminSetLicense(plan){
@@ -6717,7 +6820,7 @@ function pickerGiftEntries(){
 }
 
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2200)}
+function toast(s,duration=2200){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(window.__gifttriggerToastTimer);window.__gifttriggerToastTimer=setTimeout(()=>$('toast').style.display='none',duration)}
 
 let counterEditorChannel=null,counterEditorPublicId=null;
 function activeCounter(){const s=active();if(!s)return null;s.counter={...defaultCounterConfig(),...(s.counter||{})};return s.counter}
@@ -8648,6 +8751,14 @@ document.getElementById("unbindDeviceBtn")?.addEventListener("click", async () =
   }
 });
 </script>
+<style id="auth-recovery-styles">
+#accountPanel .password-recovery-form{max-height:55vh;overflow:auto}
+#accountPanel .password-recovery-form .field{display:flex;flex-direction:column;gap:6px}
+#accountPanel .password-recovery-form input{box-sizing:border-box}
+.toast{z-index:10050;bottom:22px;right:22px;max-width:min(420px,calc(100vw - 32px))}
+@media(max-width:600px){.toast{left:12px;right:12px;bottom:12px;max-width:none}#accountPanel{right:12px!important;top:64px!important}}
+</style>
+
 </body>
 <style>
 /* v1.14: TikFinity gift pulse for action cards in every overlay style */

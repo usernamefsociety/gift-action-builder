@@ -1,0 +1,1231 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Топ по лайкам</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&family=JetBrains+Mono:wght@700;800&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&family=Rubik:wght@700;800;900&family=Russo+One&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --opacity: 0.9;
+      --radius: 14px;
+      --scale: 1;
+      --text-scale: 1;
+      --font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+      --nick-color: #38bdf8;
+      --heart-color: #ff3b6b;
+      --gold: #d4a238;
+      --silver: #9ca3af;
+      --bronze: #c87d4b;
+      --other-bg: #141417;
+      --other-border: #0a0a0c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: transparent;
+      font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+      color: #ffffff;
+      padding: 26px 16px 16px 16px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .board {
+      width: 560px;
+      transform: scale(var(--scale));
+      transform-origin: top left;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* TOP 1-3 ROW */
+    .top3-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+
+    /* TOP 4-7 ROW (strictly within the same 560px width) */
+    .top47-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+    .top47-grid.hidden { display: none; }
+
+    .card {
+      position: relative;
+      isolation: isolate;
+      border-radius: var(--radius);
+      padding: 12px 10px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transform-origin: top left;
+      will-change: transform;
+    }
+
+    /* Background rectangle layer — only this layer uses --opacity */
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: var(--radius);
+      opacity: var(--opacity);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: opacity 220ms ease, border-color 420ms ease;
+      pointer-events: none;
+    }
+
+    /* Metallic gradients for Top 1-3 */
+    .card.rank-1::before {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 52%, #1a1814) 0%, #171619 72%);
+      border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+    }
+    .card.rank-2::before {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--silver) 42%, #1e1f24) 0%, #171619 72%);
+      border-color: color-mix(in srgb, var(--silver) 40%, transparent);
+    }
+    .card.rank-3::before {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--bronze) 48%, #1e1815) 0%, #171619 72%);
+      border-color: color-mix(in srgb, var(--bronze) 45%, transparent);
+    }
+
+    /* Black cards for Top 4-7 */
+    .card.rank-other {
+      padding: 8px 7px 7px 7px;
+      gap: 4px;
+    }
+    .card.rank-other::before {
+      background: var(--other-bg);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .card-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+    .card.rank-other .card-top {
+      padding: 0 2px;
+    }
+
+    /* Rank circle badge at bottom-right of avatar (both styles) */
+    .rank-num {
+      position: absolute;
+      right: -3px;
+      bottom: -3px;
+      z-index: 6;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1;
+      color: #ffffff;
+      background: var(--other-border);
+      border: 1.5px solid rgba(15, 15, 20, 0.85);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
+    body.hide-rank .rank-num {
+      display: none !important;
+    }
+    .card.rank-1 .rank-num {
+      background: var(--gold);
+      color: #14120c;
+    }
+    .card.rank-2 .rank-num {
+      background: var(--silver);
+      color: #141518;
+    }
+    .card.rank-3 .rank-num {
+      background: var(--bronze);
+      color: #ffffff;
+    }
+    .card.rank-other .rank-num {
+      width: 17px;
+      height: 17px;
+      right: -2px;
+      bottom: -2px;
+      font-size: 10px;
+      background: var(--other-border);
+      color: #f3f4f6;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Vertical list rank circle colors matching avatar border */
+    .vcard .rank-num {
+      width: 18px;
+      height: 18px;
+      right: -2.5px;
+      bottom: -2.5px;
+      font-size: 10.5px;
+      background: #23232a;
+      color: #f3f4f6;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+    }
+    .vcard.rank-1 .rank-num {
+      width: 22px;
+      height: 22px;
+      right: -3px;
+      bottom: -3px;
+      font-size: 12px;
+      background: #facc15;
+      color: #14120c;
+      border-color: rgba(20, 18, 12, 0.85);
+    }
+    .vcard.rank-2 .rank-num {
+      width: 20px;
+      height: 20px;
+      right: -2.5px;
+      bottom: -2.5px;
+      font-size: 11px;
+      background: #9ca3af;
+      color: #141518;
+      border-color: rgba(20, 21, 24, 0.85);
+    }
+    .vcard.rank-3 .rank-num {
+      width: 19px;
+      height: 19px;
+      right: -3px;
+      bottom: -3px;
+      font-size: 10.5px;
+      background: #b45309;
+      color: #ffffff;
+      border-color: rgba(20, 14, 10, 0.85);
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      flex-shrink: 0;
+    }
+    .card.rank-other .avatar-wrap {
+      width: 40px;
+      height: 40px;
+    }
+
+    .avatar-ring {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #23222a;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 20px;
+      color: #e5e7eb;
+      border: 3px solid var(--other-border);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+      transition: border-color 420ms ease, box-shadow 420ms ease;
+    }
+    .card.rank-1 .avatar-ring {
+      border-color: var(--gold);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 55%, transparent);
+    }
+    .card.rank-2 .avatar-ring {
+      border-color: var(--silver);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--silver) 45%, transparent);
+    }
+    .card.rank-3 .avatar-ring {
+      border-color: var(--bronze);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--bronze) 45%, transparent);
+    }
+    .card.rank-other .avatar-ring {
+      border-width: 2.5px;
+      border-color: var(--other-border);
+      font-size: 14px;
+    }
+
+    .avatar-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* 3D Rotating Crown on Top-1 avatar (tangential + shifted slightly down & right) */
+    @keyframes crownPop {
+      0%   { opacity: 0; transform: rotate(-28deg) scale(0.45) translateY(-8px); }
+      70%  { opacity: 1; transform: rotate(-25deg) scale(1.1) translateY(0); }
+      100% { opacity: 1; transform: rotate(-28deg) scale(1) translateY(0); }
+    }
+    @keyframes crownSpin3d {
+      0%   { transform: rotateX(-14deg) rotateY(0deg); }
+      100% { transform: rotateX(-14deg) rotateY(360deg); }
+    }
+    .crown {
+      position: absolute;
+      top: -17px;
+      left: -6px;
+      width: 36px;
+      height: 28px;
+      transform: rotate(-28deg);
+      transform-origin: center bottom;
+      perspective: 220px;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.7));
+      pointer-events: none;
+      z-index: 5;
+      display: none;
+    }
+    .card.rank-1.show-crown .crown {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: crownPop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .crown-3d {
+      position: relative;
+      width: 17px;
+      height: 26px;
+      transform-style: preserve-3d;
+      animation: crownSpin3d 4.2s linear infinite;
+    }
+    .crown-face {
+      position: absolute;
+      inset: 0;
+      width: 17px;
+      height: 26px;
+      backface-visibility: visible;
+    }
+    .crown-face svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .crown-face.f0 { transform: rotateY(0deg)   translateZ(13.5px); }
+    .crown-face.f1 { transform: rotateY(60deg)  translateZ(13.5px); filter: brightness(0.92); }
+    .crown-face.f2 { transform: rotateY(120deg) translateZ(13.5px); filter: brightness(1.06); }
+    .crown-face.f3 { transform: rotateY(180deg) translateZ(13.5px); filter: brightness(0.88); }
+    .crown-face.f4 { transform: rotateY(240deg) translateZ(13.5px); filter: brightness(1.04); }
+    .crown-face.f5 { transform: rotateY(300deg) translateZ(13.5px); filter: brightness(0.94); }
+
+    .nickname {
+      width: 100%;
+      text-align: center;
+      font-family: var(--font-family);
+      font-size: calc(16px * var(--text-scale));
+      font-weight: 800;
+      color: var(--nick-color);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
+      padding: 0 2px;
+      margin-top: 2px;
+    }
+    .card.rank-other .nickname {
+      font-size: calc(13px * var(--text-scale));
+      margin-top: 1px;
+    }
+
+    .likes-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: var(--font-family);
+      font-size: calc(18px * var(--text-scale));
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
+    }
+    .card.rank-other .likes-row {
+      font-size: calc(14px * var(--text-scale));
+      gap: 4px;
+    }
+
+    .heart-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--heart-color);
+      width: 17px;
+      height: 17px;
+      transform-origin: center;
+      flex-shrink: 0;
+    }
+    .card.rank-other .heart-icon {
+      width: 13px;
+      height: 13px;
+    }
+
+    @keyframes heartbeat {
+      0%   { transform: scale(1); }
+      14%  { transform: scale(1.34); }
+      28%  { transform: scale(1); }
+      42%  { transform: scale(1.26); }
+      70%  { transform: scale(1); }
+      100% { transform: scale(1); }
+    }
+    .heart-icon.beating {
+      animation: heartbeat 1.05s infinite ease-in-out;
+    }
+
+
+    /* 2px outer black stroke on all text */
+    body.text-stroke .nickname,
+    body.text-stroke .likes-row .count {
+      -webkit-text-stroke: 4px #000000;
+      paint-order: stroke fill;
+      stroke-linejoin: round;
+    }
+
+    .empty {
+      font-size: 15px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.7);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      padding: 6px 4px;
+    }
+  
+    /* ================= VERTICAL LIST STYLE ================= */
+    body.style-vertical .board {
+      width: 210px;
+      gap: 0;
+    }
+    body.style-vertical .top3-grid,
+    body.style-vertical .top47-grid {
+      display: none !important;
+    }
+    .vlist-grid {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+    body.style-vertical .vlist-grid {
+      display: flex;
+    }
+
+    .vcard {
+      position: relative;
+      width: 100%;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      height: auto;
+      min-height: 64px; /* 100% base for Top 3-10, auto-expands with badges/text */
+      border-radius: var(--radius);
+      background: transparent;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, calc(0.28 * var(--opacity)));
+    }
+    .vcard.rank-2 {
+      min-height: 70px; /* 110% */
+      padding: 9px 10px;
+    }
+    .vcard.rank-1 {
+      min-height: 80px; /* 125% */
+      padding: 10px 10px;
+      margin-top: 10px;
+    }
+
+    /* Background rectangle with independent opacity (0..100%) */
+    .vcard::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      z-index: 0;
+      pointer-events: none;
+      opacity: var(--opacity);
+      box-sizing: border-box;
+    }
+    .vcard > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Top 1: Gold fill + yellow outer border */
+    .vcard.rank-1::before {
+      background: linear-gradient(135deg, rgba(168, 124, 18, 0.92), rgba(74, 56, 10, 0.95));
+      border: 2.5px solid #facc15;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+    }
+    /* Top 2: Silver fill + gray outer border */
+    .vcard.rank-2::before {
+      background: linear-gradient(135deg, rgba(120, 130, 145, 0.90), rgba(45, 52, 64, 0.95));
+      border: 2.5px solid #9ca3af;
+      box-shadow: 0 0 10px rgba(156, 163, 175, 0.25);
+    }
+    /* Top 3: Bronze fill + brown outer border */
+    .vcard.rank-3::before {
+      background: linear-gradient(135deg, rgba(146, 86, 42, 0.90), rgba(58, 34, 16, 0.95));
+      border: 2.5px solid #b45309;
+      box-shadow: 0 0 8px rgba(180, 83, 9, 0.25);
+    }
+    /* Top 4-10: Black fill, NO border */
+    .vcard.rank-other::before {
+      background: #0d0d10;
+      border: none;
+    }
+
+    .vcard .avatar-wrap {
+      flex: 0 0 auto;
+      width: 44px;
+      height: 44px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .vcard.rank-2 .avatar-wrap {
+      width: 50px;
+      height: 50px;
+    }
+    .vcard.rank-1 .avatar-wrap {
+      width: 58px;
+      height: 58px;
+    }
+    .vcard .avatar-ring {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #23232a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+    }
+    .vcard.rank-3 .avatar-ring {
+      border-color: rgba(180, 83, 9, 0.9);
+    }
+    .vcard.rank-2 .avatar-ring {
+      border-color: rgba(209, 213, 219, 0.55);
+    }
+    .vcard.rank-1 .avatar-ring {
+      border-color: rgba(250, 204, 21, 0.75);
+    }
+    .vcard .avatar-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .vcard .crown {
+      display: none;
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 30px;
+      height: 24px;
+      z-index: 4;
+      pointer-events: none;
+    }
+    .vcard.rank-1.show-crown .crown {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vcard .vinfo {
+      min-width: 0;
+      flex: 1 1 0%;
+      width: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 3px;
+    }
+    .vcard .nickname {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      padding: 0;
+      margin: 0;
+      font-family: var(--font-family);
+      font-size: calc(15px * var(--text-scale));
+      font-weight: 800;
+      color: var(--nick-color);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: left;
+      line-height: 1.15;
+    }
+    .vcard.rank-1 .nickname {
+      font-size: calc(17px * var(--text-scale));
+    }
+    .vcard.rank-2 .nickname {
+      font-size: calc(16px * var(--text-scale));
+    }
+    .vcard .likes-row {
+      width: 100%;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      line-height: 1;
+    }
+    .vcard .count {
+      font-family: var(--font-family);
+      font-size: calc(14px * var(--text-scale));
+      font-weight: 800;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+    .vcard.rank-1 .count {
+      font-size: calc(16px * var(--text-scale));
+    }
+    .vcard .heart-icon {
+      width: calc(15px * var(--text-scale));
+      height: calc(15px * var(--text-scale));
+      color: var(--heart-color);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+
+  
+    /* ================= TIKTOK CHAT BADGES (BOTH STYLES) ================= */
+    .vcard .vinfo {
+      gap: 2px;
+    }
+
+    .badges-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: 4px;
+      width: 100%;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .badges-row:empty {
+      display: none;
+    }
+    .vcard .badges-row {
+      justify-content: flex-start;
+      gap: 4px;
+    }
+    .card.rank-other .badges-row {
+      gap: 3px;
+    }
+
+    .tt-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      gap: 3px;
+      height: 15px;
+      min-height: 15px;
+      max-height: 15px;
+      padding: 0 4.5px;
+      border-radius: 4px;
+      font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      font-size: 9.5px;
+      font-weight: 800;
+      line-height: 1;
+      color: #ffffff;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      letter-spacing: 0.1px;
+    }
+    .tt-badge > span {
+      display: inline-flex;
+      align-items: center;
+      height: 100%;
+      line-height: 1;
+    }
+    .tt-badge svg {
+      width: 9px;
+      height: 9px;
+      flex: 0 0 auto;
+      display: block;
+    }
+    .card.rank-other .tt-badge {
+      height: 13px;
+      min-height: 13px;
+      max-height: 13px;
+      padding: 0 3.5px;
+      font-size: 8.5px;
+      gap: 2px;
+      border-radius: 3px;
+    }
+    .card.rank-other .tt-badge svg {
+      width: 8px;
+      height: 8px;
+    }
+
+    .tt-fan {
+      padding: 0 4.5px 0 3.5px;
+      gap: 3px;
+      min-width: 0;
+      flex: 0 1 auto;
+    }
+    .tt-fan-lvl {
+      display: inline-flex;
+      align-items: center;
+      height: 100%;
+      gap: 1.5px;
+      flex: 0 0 auto;
+      line-height: 1;
+    }
+    .tt-fan-tag {
+      display: inline-block;
+      max-width: 48px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-left: 3px;
+      border-left: 1px solid rgba(255, 255, 255, 0.35);
+      font-weight: 700;
+      line-height: 1;
+    }
+    .card.rank-other .tt-fan-tag {
+      max-width: 34px;
+      padding-left: 2px;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="board" id="board">
+    <div class="top3-grid" id="top3"></div>
+    <div class="top47-grid" id="top47"></div>
+    <div class="vlist-grid" id="vlist"></div>
+    <div class="empty" id="empty">Ожидаем лайки…</div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const CHANNEL_KEY = (params.get("k") || "").trim();
+    const SUPABASE_WS = "wss://hvqkbolnglbdoikpekzk.supabase.co/realtime/v1/websocket?apikey=sb_publishable_M0-FACaE7WkYDawB1FHGpg_IvkDkDhN&vsn=1.0.0";
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const LOCAL_WS_URL = `${proto}//${location.host}/ws`;
+    const fmt = new Intl.NumberFormat("ru-RU");
+
+    const top3El = document.getElementById("top3");
+    const top47El = document.getElementById("top47");
+    const vlistEl = document.getElementById("vlist");
+    const emptyEl = document.getElementById("empty");
+    let lastRows = [];
+
+    const CROWN_FACE_SVG = `
+      <svg viewBox="0 0 20 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="cg3d" x1="0" y1="0" x2="20" y2="30" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fff5b8"/>
+            <stop offset="45%" stop-color="#f5b82e"/>
+            <stop offset="100%" stop-color="#a8650c"/>
+          </linearGradient>
+        </defs>
+        <path d="M0 24 L0 14 L5 18 L10 6 L15 18 L20 14 L20 24 Z" fill="url(#cg3d)" stroke="#7a4808" stroke-width="1.2" stroke-linejoin="round"/>
+        <rect x="0" y="23.5" width="20" height="5" fill="url(#cg3d)" stroke="#7a4808" stroke-width="1.1"/>
+        <circle cx="10" cy="4.2" r="2.6" fill="#fff9d6" stroke="#8f5307" stroke-width="1"/>
+        <circle cx="10" cy="26" r="1.4" fill="#ff3b6b"/>
+      </svg>
+    `;
+    const CROWN_SVG = `
+      <div class="crown-3d">
+        <div class="crown-face f0">${CROWN_FACE_SVG}</div>
+        <div class="crown-face f1">${CROWN_FACE_SVG}</div>
+        <div class="crown-face f2">${CROWN_FACE_SVG}</div>
+        <div class="crown-face f3">${CROWN_FACE_SVG}</div>
+        <div class="crown-face f4">${CROWN_FACE_SVG}</div>
+        <div class="crown-face f5">${CROWN_FACE_SVG}</div>
+      </div>
+    `;
+
+    const HEART_SVG = `
+      <svg viewBox="0 0 24 24" fill="currentColor" width="100%" height="100%">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+    `;
+
+    const GIFTER_SVG = `
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M6 3h12l4 6-10 13L2 9l4-6z"/>
+      </svg>
+    `;
+    const FAN_HEART_SVG = `
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+    `;
+
+    const FONT_MAP = {
+      "Segoe UI": '"Segoe UI", Inter, system-ui, sans-serif',
+      "Montserrat": '"Montserrat", sans-serif',
+      "Rubik": '"Rubik", sans-serif',
+      "Oswald": '"Oswald", sans-serif',
+      "Russo One": '"Russo One", sans-serif',
+      "Comfortaa": '"Comfortaa", cursive, sans-serif',
+      "JetBrains Mono": '"JetBrains Mono", monospace',
+    };
+
+    let styleCfg = {
+      style_id: "horizontal_tiles",
+      opacity: 90,
+      scale: 100,
+      radius: 14,
+      text_scale: 100,
+      font_family: "Segoe UI",
+      text_stroke: false,
+      show_top47: true,
+      show_crown: true,
+      heartbeat_anim: true,
+      show_rank: true,
+      show_gifter_level: true,
+      show_fan_club: true,
+      nick_color: "#38bdf8",
+      heart_color: "#ff3b6b",
+      gold_color: "#d4a238",
+      silver_color: "#9ca3af",
+      bronze_color: "#c87d4b",
+      other_bg: "#141417",
+    };
+
+    const items = new Map();
+
+    function applyStyle(s) {
+      if (!s) return;
+      styleCfg = { ...styleCfg, ...s };
+      const r = document.documentElement.style;
+      const op = Number(styleCfg.opacity);
+      r.setProperty("--opacity", String((Number.isFinite(op) ? op : 90) / 100));
+      r.setProperty("--scale", String((Number(styleCfg.scale) || 100) / 100));
+      r.setProperty("--text-scale", String((Number(styleCfg.text_scale) || 100) / 100));
+      r.setProperty("--font-family", FONT_MAP[styleCfg.font_family] || FONT_MAP["Segoe UI"]);
+      r.setProperty("--radius", `${Number(styleCfg.radius ?? 14)}px`);
+      r.setProperty("--nick-color", styleCfg.nick_color || "#38bdf8");
+      document.body.classList.toggle("text-stroke", Boolean(styleCfg.text_stroke));
+      document.body.classList.toggle("hide-rank", styleCfg.show_rank === false);
+      r.setProperty("--heart-color", styleCfg.heart_color || "#ff3b6b");
+      r.setProperty("--gold", styleCfg.gold_color || "#d4a238");
+      r.setProperty("--silver", styleCfg.silver_color || "#9ca3af");
+      r.setProperty("--bronze", styleCfg.bronze_color || "#c87d4b");
+      r.setProperty("--other-bg", styleCfg.other_bg || "#141417");
+      const prevStyleId = document.body.classList.contains("style-vertical") ? "vertical_list" : "horizontal_tiles";
+      const nextStyleId = styleCfg.style_id === "vertical_list" ? "vertical_list" : "horizontal_tiles";
+      document.body.classList.toggle("style-vertical", nextStyleId === "vertical_list");
+      top47El.classList.toggle("hidden", !styleCfg.show_top47);
+      if (prevStyleId !== nextStyleId) {
+        for (const item of items.values()) {
+          cancelAnimationFrame(item.raf);
+          if (item.moveAnim) item.moveAnim.cancel();
+          item.el.remove();
+        }
+        items.clear();
+        if (lastRows.length > 0) render(lastRows);
+      }
+      refreshBeatingAndCrown();
+    }
+
+    function animateCount(item, target) {
+      cancelAnimationFrame(item.raf);
+      const start = item.displayed;
+      if (target <= start) {
+        item.displayed = target;
+        item.countEl.textContent = fmt.format(target);
+        return;
+      }
+      const duration = Math.min(1100, 140 + Math.sqrt(target - start) * 18);
+      const t0 = performance.now();
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / duration);
+        const val = start + Math.floor((target - start) * p * (2 - p));
+        if (val !== item.displayed) {
+          item.displayed = val;
+          item.countEl.textContent = fmt.format(val);
+        }
+        if (p < 1) item.raf = requestAnimationFrame(step);
+      };
+      item.raf = requestAnimationFrame(step);
+    }
+
+    function createCard(viewer, isVertical) {
+      const div = document.createElement("div");
+      if (isVertical) {
+        div.className = "vcard";
+        div.innerHTML = `
+          <div class="avatar-wrap">
+            <div class="crown">${CROWN_SVG}</div>
+            <div class="avatar-ring"><span></span></div>
+            <div class="rank-num"></div>
+          </div>
+          <div class="vinfo">
+            <div class="nickname"></div>
+            <div class="badges-row"></div>
+            <div class="likes-row">
+              <span class="count">0</span>
+              <span class="heart-icon">${HEART_SVG}</span>
+            </div>
+          </div>
+        `;
+      } else {
+        div.className = "card";
+        div.innerHTML = `
+          <div class="card-top">
+            <div class="avatar-wrap">
+              <div class="crown">${CROWN_SVG}</div>
+              <div class="avatar-ring"><span></span></div>
+              <div class="rank-num"></div>
+            </div>
+          </div>
+          <div class="nickname"></div>
+          <div class="badges-row"></div>
+          <div class="likes-row">
+            <span class="heart-icon">${HEART_SVG}</span>
+            <span class="count">0</span>
+          </div>
+        `;
+      }
+      return {
+        el: div,
+        rankEl: div.querySelector(".rank-num"),
+        avatarRingEl: div.querySelector(".avatar-ring"),
+        initialEl: div.querySelector(".avatar-ring span"),
+        badgesEl: div.querySelector(".badges-row"),
+        nameEl: div.querySelector(".nickname"),
+        heartEl: div.querySelector(".heart-icon"),
+        countEl: div.querySelector(".count"),
+        avatarUrl: "",
+        gifterLevel: Number(viewer.gifter_level || 0),
+        fanLevel: Number(viewer.fan_level || 0),
+        fanTag: String(viewer.fan_tag || ""),
+        badgesKey: "",
+        displayed: viewer.likes,
+        likes: viewer.likes,
+        activity: viewer.activity || 0,
+        rank: 0,
+        raf: 0,
+        moveAnim: null,
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function lerpRgb(c1, c2, t) {
+      const k = Math.max(0, Math.min(1, t));
+      const r = Math.round(c1[0] + (c2[0] - c1[0]) * k);
+      const g = Math.round(c1[1] + (c2[1] - c1[1]) * k);
+      const b = Math.round(c1[2] + (c2[2] - c1[2]) * k);
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function getLevelGradient(level, stops) {
+      const lv = Math.max(1, Math.min(50, Number(level) || 1));
+      let a = stops[0], b = stops[1], t = 0;
+      if (lv <= 25) {
+        a = stops[0];
+        b = stops[1];
+        t = (lv - 1) / 24;
+      } else {
+        a = stops[1];
+        b = stops[2];
+        t = (lv - 25) / 25;
+      }
+      const cStart = lerpRgb(a[0], b[0], t);
+      const cEnd = lerpRgb(a[1], b[1], t);
+      return `linear-gradient(90deg, ${cStart}, ${cEnd})`;
+    }
+
+    // Gifter: 1 = светло-голубой, 25 = синий, 50 = тёмно-фиолетовый
+    const GIFTER_STOPS = [
+      [[103, 212, 255], [56, 189, 248]],  // lvl 1: light blue
+      [[59, 130, 246],  [29, 78, 216]],   // lvl 25: blue
+      [[107, 33, 168],  [59, 7, 100]],    // lvl 50: dark purple
+    ];
+
+    // Fan club: 1 = ярко-розовый, 25 = оранжевый, 50 = ярко-оранжевый
+    const FAN_STOPS = [
+      [[255, 77, 166],  [236, 24, 120]],  // lvl 1: bright pink
+      [[234, 88, 12],   [194, 65, 12]],   // lvl 25: orange
+      [[255, 154, 0],   [255, 94, 0]],    // lvl 50: vivid bright orange
+    ];
+
+    function updateCardBadges(item) {
+      if (!item.badgesEl) return;
+      const showGifter = Boolean(styleCfg.show_gifter_level) && item.gifterLevel > 0;
+      const showFan = Boolean(styleCfg.show_fan_club) && (item.fanLevel > 0 || Boolean(item.fanTag));
+      const key = `${showGifter ? item.gifterLevel : 0}|${showFan ? item.fanLevel : 0}|${showFan ? item.fanTag : ""}`;
+      if (item.badgesKey === key) return;
+      item.badgesKey = key;
+
+      let out = "";
+      if (showGifter) {
+        const gl = item.gifterLevel;
+        const bg = getLevelGradient(gl, GIFTER_STOPS);
+        out += `<span class="tt-badge tt-gifter" style="background:${bg}">${GIFTER_SVG}<span>${gl}</span></span>`;
+      }
+      if (showFan) {
+        const fl = item.fanLevel;
+        const bg = getLevelGradient(fl || 1, FAN_STOPS);
+        const tagPart = item.fanTag ? `<span class="tt-fan-tag">${escapeHtml(item.fanTag)}</span>` : "";
+        const lvlPart = fl > 0 ? `<span>${fl}</span>` : "";
+        out += `<span class="tt-badge tt-fan" style="background:${bg}"><span class="tt-fan-lvl">${FAN_HEART_SVG}${lvlPart}</span>${tagPart}</span>`;
+      }
+      item.badgesEl.innerHTML = out;
+    }
+
+    function refreshBeatingAndCrown() {
+      const now = Date.now();
+      for (const item of items.values()) {
+        const activeRecent = styleCfg.heartbeat_anim && item.activity > 0 && (now - item.activity <= 30000);
+        item.heartEl.classList.toggle("beating", activeRecent);
+        item.el.classList.toggle("show-crown", Boolean(styleCfg.show_crown));
+        updateCardBadges(item);
+      }
+    }
+    setInterval(refreshBeatingAndCrown, 1000);
+
+    function render(rows) {
+      lastRows = rows;
+      emptyEl.hidden = rows.length > 0;
+      const isVertical = styleCfg.style_id === "vertical_list";
+      const maxToShow = isVertical ? 10 : (styleCfg.show_top47 ? 7 : 3);
+      const visibleRows = rows.slice(0, maxToShow);
+      const seen = new Set();
+
+      // 1. FIRST: record current visual bounding rects (including any active animation)
+      const firstRects = new Map();
+      const prevRanks = new Map();
+      for (const [id, item] of items.entries()) {
+        if (item.el.isConnected) {
+          firstRects.set(id, item.el.getBoundingClientRect());
+          prevRanks.set(id, item.rank);
+        }
+      }
+
+      // 2. LAST: update DOM order, classes and content
+      const newlyAdded = new Set();
+      visibleRows.forEach((viewer, index) => {
+        seen.add(viewer.id);
+        let item = items.get(viewer.id);
+        if (!item) {
+          item = createCard(viewer, isVertical);
+          item.countEl.textContent = fmt.format(viewer.likes);
+          items.set(viewer.id, item);
+          newlyAdded.add(viewer.id);
+        }
+
+        const rank = index + 1;
+        item.rank = rank;
+        item.el.classList.remove("rank-1", "rank-2", "rank-3", "rank-other");
+        if (rank <= 3) item.el.classList.add(`rank-${rank}`);
+        else item.el.classList.add("rank-other");
+        item.el.classList.toggle("show-crown", Boolean(styleCfg.show_crown));
+
+        if (item.rankEl) item.rankEl.textContent = String(rank);
+        item.nameEl.textContent = viewer.name;
+        item.gifterLevel = Number(viewer.gifter_level || 0);
+        item.fanLevel = Number(viewer.fan_level || 0);
+        item.fanTag = String(viewer.fan_tag || "");
+        updateCardBadges(item);
+        if (!item.avatarUrl) {
+          item.initialEl.textContent = (viewer.name[0] || "?").toUpperCase();
+        }
+
+        if (viewer.avatar && viewer.avatar !== item.avatarUrl) {
+          item.avatarUrl = viewer.avatar;
+          const img = document.createElement("img");
+          img.referrerPolicy = "no-referrer";
+          img.src = viewer.avatar;
+          img.onload = () => { item.avatarRingEl.replaceChildren(img); };
+        }
+
+        if (viewer.likes !== item.likes) {
+          item.likes = viewer.likes;
+          animateCount(item, viewer.likes);
+        }
+        if (viewer.activity) {
+          item.activity = viewer.activity;
+        }
+
+        const targetContainer = isVertical ? vlistEl : (index < 3 ? top3El : top47El);
+        const containerIdx = isVertical ? index : (index < 3 ? index : index - 3);
+        if (targetContainer.children[containerIdx] !== item.el) {
+          targetContainer.insertBefore(item.el, targetContainer.children[containerIdx] || null);
+        }
+      });
+
+      // Remove cards that left the top
+      for (const [id, item] of items.entries()) {
+        if (!seen.has(id)) {
+          cancelAnimationFrame(item.raf);
+          if (item.moveAnim) item.moveAnim.cancel();
+          item.el.remove();
+          items.delete(id);
+        }
+      }
+
+      // 3. INVERT & PLAY (FLIP animation)
+      const boardScale = (Number(styleCfg.scale) || 100) / 100 || 1;
+      for (const viewer of visibleRows) {
+        const item = items.get(viewer.id);
+        if (!item) continue;
+
+        // Cancel any previous move animation so we measure the true final layout rect
+        if (item.moveAnim) {
+          item.moveAnim.cancel();
+          item.moveAnim = null;
+        }
+
+        if (newlyAdded.has(viewer.id)) {
+          const anim = item.el.animate(
+            [
+              { opacity: 0, transform: "translateY(14px) scale(0.92)" },
+              { opacity: 1, transform: "translateY(0px) scale(1)" },
+            ],
+            { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+          );
+          item.moveAnim = anim;
+          anim.onfinish = () => { if (item.moveAnim === anim) item.moveAnim = null; };
+          continue;
+        }
+
+        const first = firstRects.get(viewer.id);
+        if (!first) continue;
+
+        const last = item.el.getBoundingClientRect();
+        const dx = (first.left - last.left) / boardScale;
+        const dy = (first.top - last.top) / boardScale;
+        const sx = last.width > 0 ? first.width / last.width : 1;
+        const sy = last.height > 0 ? first.height / last.height : 1;
+
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5 || Math.abs(sx - 1) > 0.01 || Math.abs(sy - 1) > 0.01) {
+          const oldRank = prevRanks.get(viewer.id) || item.rank;
+          const movedUp = item.rank < oldRank;
+          item.el.style.zIndex = movedUp ? "20" : "5";
+
+          const anim = item.el.animate(
+            [
+              { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+              { transform: "translate(0px, 0px) scale(1, 1)" },
+            ],
+            {
+              duration: 540,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            }
+          );
+          item.moveAnim = anim;
+          const cleanup = () => {
+            if (item.moveAnim === anim) {
+              item.el.style.zIndex = "";
+              item.moveAnim = null;
+            }
+          };
+          anim.onfinish = cleanup;
+          anim.oncancel = cleanup;
+        }
+      }
+
+      refreshBeatingAndCrown();
+    }
+
+    function handlePayload(data) {
+      if (!data) return;
+      if (data.style) applyStyle(data.style);
+      if (Array.isArray(data.rows)) render(data.rows);
+    }
+
+    function connectSupabase(key) {
+      const topic = `realtime:like-studio:${key}`;
+      let ws = null;
+      let hb = 0;
+      let ref = 1;
+
+      function open() {
+        ws = new WebSocket(SUPABASE_WS);
+        ws.onopen = () => {
+          ws.send(JSON.stringify({
+            topic,
+            event: "phx_join",
+            payload: { config: { broadcast: { self: false } } },
+            ref: String(ref++),
+          }));
+          setTimeout(() => {
+            if (ws && ws.readyState === 1) {
+              ws.send(JSON.stringify({
+                topic,
+                event: "broadcast",
+                payload: { type: "broadcast", event: "sync_req", payload: {} },
+                ref: String(ref++),
+              }));
+            }
+          }, 350);
+          clearInterval(hb);
+          hb = setInterval(() => {
+            if (ws && ws.readyState === 1) {
+              ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(ref++) }));
+            }
+          }, 25000);
+        };
+        ws.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg.event === "broadcast" && msg.payload && msg.payload.event === "state") {
+              handlePayload(msg.payload.payload);
+            }
+          } catch {}
+        };
+        ws.onclose = () => {
+          clearInterval(hb);
+          setTimeout(open, 2000);
+        };
+        ws.onerror = () => ws && ws.close();
+      }
+      open();
+    }
+
+    function connectLocal() {
+      const ws = new WebSocket(LOCAL_WS_URL);
+      ws.onmessage = (event) => {
+        try {
+          handlePayload(JSON.parse(event.data));
+        } catch {}
+      };
+      ws.onclose = () => setTimeout(connectLocal, 2000);
+      ws.onerror = () => ws.close();
+    }
+
+    if (CHANNEL_KEY) {
+      connectSupabase(CHANNEL_KEY);
+    } else {
+      connectLocal();
+    }
+  </script>
+</body>
+</html>
