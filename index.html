@@ -1577,6 +1577,9 @@ body.ticker-accent-selected #app .preview .tickerwrap{
    <span class="pill">PRO</span>
   </div>
   <div class="notice" style="margin-bottom:14px">
+   <strong>Актуально для версии TikTok Live Studio 1.42.4.</strong> Если TikTok Live Studio обновилась, примените патч заново. Однако корректный подсчёт лайков не гарантируется. В таком случае ожидайте обновление приложения под новую версию TikTok Live Studio.
+  </div>
+  <div class="notice" style="margin-bottom:14px">
    <strong>TikTok Like Studio</strong> отслеживает лайки зрителей в реальном времени и предоставляет два оверлея:
    <strong>«Топ лайков»</strong> и <strong>«Цель по лайкам»</strong>.
   </div>
@@ -1597,212 +1600,7 @@ body.ticker-accent-selected #app .preview .tickerwrap{
    <div><h2>Демонстрация оверлеев</h2><div class="sub">Интерактивный пример. Нажимай кнопки, чтобы увидеть обновление лайков и срабатывание цели.</div></div>
   </div>
   <iframe title="Демонстрация оверлеев TikTok Like Studio"
-    srcdoc="&lt;!doctype html&gt;
-&lt;html lang=&quot;ru&quot;&gt;
-&lt;head&gt;
-  &lt;meta charset=&quot;utf-8&quot; /&gt;
-  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot; /&gt;
-  &lt;title&gt;TikTok Like Studio — Демонстрация оверлеев&lt;/title&gt;
-  &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.googleapis.com&quot; /&gt;
-  &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.gstatic.com&quot; crossorigin /&gt;
-  &lt;link href=&quot;https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&amp;family=Russo+One&amp;display=swap&quot; rel=&quot;stylesheet&quot; /&gt;
-  &lt;style&gt;
-    :root { --bg:#0c0714; --panel:#160f24; --panel-2:#1f1533; --border:#36235c; --text:#f5efff; --muted:#b6a6d6; }
-    * { box-sizing:border-box; margin:0; padding:0; }
-    body {
-      background: radial-gradient(circle at 15% 10%, rgba(139,92,246,.22), transparent 45%),
-                  radial-gradient(circle at 85% 20%, rgba(255,51,102,.16), transparent 45%), var(--bg);
-      color:var(--text); font-family:&quot;Segoe UI&quot;,Inter,system-ui,sans-serif; padding:24px; min-height:100vh;
-    }
-    .wrap { max-width:1280px; margin:0 auto; display:flex; flex-direction:column; gap:20px; }
-    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:16px 20px; }
-    .topbar h1 { font-size:20px; font-weight:800; }
-    .topbar p { font-size:13px; color:var(--muted); margin-top:2px; }
-    .controls { display:flex; flex-wrap:wrap; gap:8px; }
-    button { background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:8px 13px; font-size:13px; font-weight:700; cursor:pointer; }
-    button.primary { background:linear-gradient(135deg,#7c3aed,#a855f7); border-color:transparent; }
-    button.goal-btn { background:linear-gradient(135deg,#e11d48,#ff3366); border-color:transparent; }
-    .grid { display:grid; grid-template-columns:1.35fr .65fr; gap:20px; align-items:start; }
-    @media (max-width:1040px) { .grid { grid-template-columns:1fr; } }
-    .col { display:flex; flex-direction:column; gap:20px; }
-    .section { background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:14px; }
-    .section-head { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,.07); padding-bottom:10px; }
-    .section-title { font-size:14px; font-weight:800; text-transform:uppercase; letter-spacing:.9px; color:#e9d5ff; }
-    .badge-note { font-size:11px; color:var(--muted); background:rgba(255,255,255,.06); padding:3px 8px; border-radius:999px; }
-    .checker-bg {
-      border-radius:12px; padding:18px; background-color:#111017;
-      background-image: linear-gradient(45deg,rgba(255,255,255,.03) 25%,transparent 25%),
-                        linear-gradient(-45deg,rgba(255,255,255,.03) 25%,transparent 25%),
-                        linear-gradient(45deg,transparent 75%,rgba(255,255,255,.03) 75%),
-                        linear-gradient(-45deg,transparent 75%,rgba(255,255,255,.03) 75%);
-      background-size:20px 20px; background-position:0 0,0 10px,10px -10px,-10px 0; overflow-x:auto;
-    }
-    .h-board { width:560px; display:flex; flex-direction:column; gap:10px; }
-    .h-top3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
-    .h-top47 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
-    .h-card { position:relative; border-radius:14px; padding:12px 10px 10px; display:flex; flex-direction:column; align-items:center; gap:6px; background:rgba(20,20,23,.92); border:1px solid rgba(255,255,255,.08); }
-    .h-card.r1 { background:linear-gradient(180deg,rgba(212,162,56,.48) 0%,#171619 72%); border-color:rgba(212,162,56,.55); }
-    .h-card.r2 { background:linear-gradient(180deg,rgba(156,163,175,.40) 0%,#171619 72%); border-color:rgba(156,163,175,.48); }
-    .h-card.r3 { background:linear-gradient(180deg,rgba(200,125,75,.46) 0%,#171619 72%); border-color:rgba(200,125,75,.52); }
-    .h-card.ro { padding:8px 7px 7px; gap:4px; background:#141417; }
-    .av-wrap { position:relative; width:58px; height:58px; flex-shrink:0; }
-    .h-card.ro .av-wrap { width:40px; height:40px; }
-    .av-circle { width:100%; height:100%; border-radius:50%; display:grid; place-items:center; font-weight:900; font-size:18px; color:#fff; border:3px solid #2b2936; }
-    .h-card.r1 .av-circle { border-color:#d4a238; box-shadow:0 0 12px rgba(212,162,56,.5); }
-    .h-card.r2 .av-circle { border-color:#9ca3af; }
-    .h-card.r3 .av-circle { border-color:#c87d4b; }
-    .h-card.ro .av-circle { border-width:2.5px; font-size:13px; }
-    .crown-ico { position:absolute; top:-15px; left:-6px; width:32px; height:24px; transform:rotate(-28deg); pointer-events:none; }
-    .rank-dot { position:absolute; right:-3px; bottom:-3px; width:21px; height:21px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:900; color:#fff; background:#191820; border:1.5px solid rgba(255,255,255,.22); }
-    .h-card.r1 .rank-dot { background:#d4a238; color:#14120c; }
-    .h-card.r2 .rank-dot { background:#9ca3af; color:#141518; }
-    .h-card.r3 .rank-dot { background:#c87d4b; color:#fff; }
-    .h-card.ro .rank-dot { width:17px; height:17px; font-size:9.5px; }
-    .nick { width:100%; text-align:center; font-size:14.5px; font-weight:800; color:#38bdf8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .h-card.ro .nick { font-size:12px; }
-    .badges { display:flex; align-items:center; justify-content:center; gap:3px; overflow:hidden; width:100%; }
-    .b-gift,.b-fan { display:inline-flex; align-items:center; gap:2px; height:14px; padding:0 4px; border-radius:4px; font-size:9px; font-weight:800; color:#fff; white-space:nowrap; }
-    .h-card.ro .b-gift,.h-card.ro .b-fan { height:12px; font-size:8px; padding:0 3px; }
-    .b-gift { background:linear-gradient(90deg,#3b82f6,#1d4ed8); }
-    .b-gift.hi { background:linear-gradient(90deg,#6b21a8,#3b0764); }
-    .b-fan { background:linear-gradient(90deg,#ec4899,#ea580c); }
-    .b-fan.hi { background:linear-gradient(90deg,#ff9a00,#ff5e00); }
-    .likes { display:flex; align-items:center; gap:5px; font-size:16px; font-weight:900; font-variant-numeric:tabular-nums; }
-    .h-card.ro .likes { font-size:13px; }
-    .heart { color:#ff3b6b; }
-    .v-board { width:230px; display:flex; flex-direction:column; gap:8px; }
-    .v-card { position:relative; display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:14px; background:#0d0d10; min-height:64px; }
-    .v-card.r1 { min-height:78px; margin-top:8px; background:linear-gradient(135deg,rgba(168,124,18,.92),rgba(74,56,10,.95)); border:2px solid #facc15; }
-    .v-card.r2 { min-height:70px; background:linear-gradient(135deg,rgba(120,130,145,.90),rgba(45,52,64,.95)); border:2px solid #9ca3af; }
-    .v-card.r3 { background:linear-gradient(135deg,rgba(146,86,42,.90),rgba(58,34,16,.95)); border:2px solid #b45309; }
-    .v-card .av-wrap { width:44px; height:44px; }
-    .v-card.r1 .av-wrap { width:54px; height:54px; }
-    .v-info { min-width:0; flex:1; display:flex; flex-direction:column; gap:3px; }
-    .v-info .nick,.v-info .badges,.v-info .likes { justify-content:flex-start; text-align:left; }
-    @keyframes pulseCenter {
-      0% { transform:scale(1); filter:brightness(1); }
-      25% { transform:scale(1.035); filter:brightness(1.3); }
-      50% { transform:scale(1); filter:brightness(1.1); }
-      75% { transform:scale(1.025); filter:brightness(1.25); }
-      100% { transform:scale(1); filter:brightness(1); }
-    }
-    .goal-box { width:100%; max-width:440px; padding:10px; border-radius:20px; background:linear-gradient(180deg,#131317 0%,#0a0a0d 100%); border:1px solid rgba(255,255,255,.08); transform-origin:center center; }
-    .goal-box.pulse { animation:pulseCenter 1.2s ease-in-out; }
-    .goal-inner { border:2px solid #ff3366; border-radius:13px; padding:16px 18px 12px; display:flex; flex-direction:column; align-items:center; gap:4px; box-shadow:inset 0 0 18px rgba(255,51,102,.14); }
-    .goal-title { font-family:&quot;Russo One&quot;,sans-serif; font-size:18px; letter-spacing:1.5px; text-transform:uppercase; text-align:center; }
-    .goal-num { font-family:&quot;Russo One&quot;,sans-serif; font-size:56px; color:#ff3366; line-height:1.05; font-variant-numeric:tabular-nums; }
-    .goal-num small { font-size:20px; color:rgba(255,255,255,.55); margin-left:6px; }
-    .goal-sub { font-size:12px; font-weight:800; letter-spacing:2px; color:#9ca3af; text-transform:uppercase; margin-bottom:8px; }
-    .bar { width:100%; height:10px; border-radius:999px; background:#1f1f24; overflow:hidden; }
-    .bar-fill { height:100%; width:64%; border-radius:999px; background:linear-gradient(90deg,#ff3366,#ff85a8); transition:width 350ms ease; }
-    .ticks { width:100%; display:flex; justify-content:space-between; padding:6px 4px 0; }
-    .ticks i { display:block; width:2px; height:7px; background:#3b2b36; border-radius:1px; }
-    .ticks i.on { background:#ff3366; }
-  &lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
-  &lt;div class=&quot;wrap&quot;&gt;
-    &lt;div class=&quot;topbar&quot;&gt;
-      &lt;div&gt;
-        &lt;h1&gt;TikTok Like Studio — Демонстрация оверлеев&lt;/h1&gt;
-        &lt;p&gt;Интерактивный предпросмотр двух стилей «Топ лайков» и оверлея «Цель по лайкам»&lt;/p&gt;
-      &lt;/div&gt;
-      &lt;div class=&quot;controls&quot;&gt;
-        &lt;button class=&quot;primary&quot; onclick=&quot;simulateTap()&quot;&gt;+ Тестовые лайки&lt;/button&gt;
-        &lt;button class=&quot;goal-btn&quot; onclick=&quot;triggerGoalComplete()&quot;&gt;Симулировать цель&lt;/button&gt;
-        &lt;button onclick=&quot;toggleGoalMode()&quot;&gt;Режим цели: &lt;span id=&quot;goalModeLabel&quot;&gt;Обратный&lt;/span&gt;&lt;/button&gt;
-      &lt;/div&gt;
-    &lt;/div&gt;
-    &lt;div class=&quot;grid&quot;&gt;
-      &lt;div class=&quot;col&quot;&gt;
-        &lt;section class=&quot;section&quot;&gt;
-          &lt;div class=&quot;section-head&quot;&gt;&lt;span class=&quot;section-title&quot;&gt;1. Топ лайков — Горизонтальные плитки&lt;/span&gt;&lt;span class=&quot;badge-note&quot;&gt;Топ 1–7&lt;/span&gt;&lt;/div&gt;
-          &lt;div class=&quot;checker-bg&quot;&gt;&lt;div class=&quot;h-board&quot;&gt;&lt;div class=&quot;h-top3&quot; id=&quot;hTop3&quot;&gt;&lt;/div&gt;&lt;div class=&quot;h-top47&quot; id=&quot;hTop47&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
-        &lt;/section&gt;
-      &lt;/div&gt;
-      &lt;div class=&quot;col&quot;&gt;
-        &lt;section class=&quot;section&quot;&gt;
-          &lt;div class=&quot;section-head&quot;&gt;&lt;span class=&quot;section-title&quot;&gt;3. Цель по лайкам&lt;/span&gt;&lt;span class=&quot;badge-note&quot;&gt;Автоперезапуск&lt;/span&gt;&lt;/div&gt;
-          &lt;div class=&quot;checker-bg&quot; style=&quot;display:flex;justify-content:center;&quot;&gt;
-            &lt;div class=&quot;goal-box&quot; id=&quot;goalBox&quot;&gt;&lt;div class=&quot;goal-inner&quot;&gt;
-              &lt;div class=&quot;goal-title&quot;&gt;ТОРБИНКА НА 50 МОНЕТОК&lt;/div&gt;
-              &lt;div class=&quot;goal-num&quot; id=&quot;goalNum&quot;&gt;3600&lt;/div&gt;
-              &lt;div class=&quot;goal-sub&quot; id=&quot;goalSub&quot;&gt;ЛАЙКОВ ОСТАЛОСЬ&lt;/div&gt;
-              &lt;div class=&quot;bar&quot;&gt;&lt;div class=&quot;bar-fill&quot; id=&quot;goalBar&quot;&gt;&lt;/div&gt;&lt;/div&gt;
-              &lt;div class=&quot;ticks&quot; id=&quot;goalTicks&quot;&gt;&lt;/div&gt;
-            &lt;/div&gt;&lt;/div&gt;
-          &lt;/div&gt;
-        &lt;/section&gt;
-        &lt;section class=&quot;section&quot;&gt;
-          &lt;div class=&quot;section-head&quot;&gt;&lt;span class=&quot;section-title&quot;&gt;2. Топ лайков — Вертикальный список&lt;/span&gt;&lt;span class=&quot;badge-note&quot;&gt;Топ 1–7&lt;/span&gt;&lt;/div&gt;
-          &lt;div class=&quot;checker-bg&quot;&gt;&lt;div class=&quot;v-board&quot; id=&quot;vBoard&quot;&gt;&lt;/div&gt;&lt;/div&gt;
-        &lt;/section&gt;
-      &lt;/div&gt;
-    &lt;/div&gt;
-  &lt;/div&gt;
-  &lt;script&gt;
-    const users = [
-      { name:&quot;Кира Нокс&quot;, color:&quot;#7c3aed&quot;, gifter:42, fan:18, tag:&quot;GIFT&quot;, likes:15005 },
-      { name:&quot;Danil&quot;, color:&quot;#2563eb&quot;, gifter:28, fan:0, tag:&quot;&quot;, likes:10536 },
-      { name:&quot;Sova&quot;, color:&quot;#0891b2&quot;, gifter:34, fan:12, tag:&quot;GIFT&quot;, likes:7056 },
-      { name:&quot;Luna&quot;, color:&quot;#db2777&quot;, gifter:19, fan:7, tag:&quot;GIFT&quot;, likes:4210 },
-      { name:&quot;Atlas&quot;, color:&quot;#4f46e5&quot;, gifter:14, fan:0, tag:&quot;&quot;, likes:3180 },
-      { name:&quot;MaxShut&quot;, color:&quot;#d97706&quot;, gifter:23, fan:15, tag:&quot;GIFT&quot;, likes:1940 },
-      { name:&quot;Просто Діма&quot;, color:&quot;#059669&quot;, gifter:9, fan:0, tag:&quot;&quot;, likes:890 }
-    ];
-    const TARGET = 10000;
-    let goalLikes = 6400, goalMode = &quot;countdown&quot;;
-    const ticksEl = document.getElementById(&quot;goalTicks&quot;);
-    for (let i = 0; i &lt; 20; i++) ticksEl.appendChild(document.createElement(&quot;i&quot;));
-    const badgesHtml = (u, compact=false) =&gt;
-      (u.gifter ? `&lt;span class=&quot;b-gift ${u.gifter&gt;=35?&quot;hi&quot;:&quot;&quot;}&quot;&gt;♦ ${u.gifter}&lt;/span&gt;` : &quot;&quot;) +
-      (u.fan ? `&lt;span class=&quot;b-fan ${u.fan&gt;=20?&quot;hi&quot;:&quot;&quot;}&quot;&gt;♥ ${u.fan}${u.tag&amp;&amp;!compact?&quot; | &quot;+u.tag:&quot;&quot;}&lt;/span&gt;` : &quot;&quot;);
-    function renderAll() {
-      users.sort((a,b) =&gt; b.likes - a.likes);
-      const hTop3 = document.getElementById(&quot;hTop3&quot;), hTop47 = document.getElementById(&quot;hTop47&quot;), vBoard = document.getElementById(&quot;vBoard&quot;);
-      hTop3.innerHTML = hTop47.innerHTML = vBoard.innerHTML = &quot;&quot;;
-      users.forEach((u,i) =&gt; {
-        const rank = i+1, rc = rank&lt;=3?`r${rank}`:&quot;ro&quot;, initial = u.name[0].toUpperCase();
-        const crown = rank===1 ? `&lt;svg class=&quot;crown-ico&quot; viewBox=&quot;0 0 36 28&quot;&gt;&lt;path d=&quot;M2 22 L2 11 L9 16 L18 4 L27 16 L34 11 L34 22 Z&quot; fill=&quot;#f5b82e&quot; stroke=&quot;#7a4808&quot; stroke-width=&quot;2&quot;/&gt;&lt;/svg&gt;` : &quot;&quot;;
-        const hCard = document.createElement(&quot;div&quot;);
-        hCard.className = `h-card ${rc}`;
-        hCard.innerHTML = `&lt;div class=&quot;av-wrap&quot;&gt;${crown}&lt;div class=&quot;av-circle&quot; style=&quot;background:${u.color}&quot;&gt;${initial}&lt;/div&gt;&lt;div class=&quot;rank-dot&quot;&gt;${rank}&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;nick&quot;&gt;${u.name}&lt;/div&gt;&lt;div class=&quot;badges&quot;&gt;${badgesHtml(u,rank&gt;3)}&lt;/div&gt;&lt;div class=&quot;likes&quot;&gt;&lt;span class=&quot;heart&quot;&gt;♥&lt;/span&gt;${u.likes}&lt;/div&gt;`;
-        (rank&lt;=3?hTop3:hTop47).appendChild(hCard);
-        const vCard = document.createElement(&quot;div&quot;);
-        vCard.className = `v-card ${rank&lt;=3?`r${rank}`:&quot;&quot;}`;
-        vCard.innerHTML = `&lt;div class=&quot;av-wrap&quot;&gt;${crown}&lt;div class=&quot;av-circle&quot; style=&quot;background:${u.color}&quot;&gt;${initial}&lt;/div&gt;&lt;div class=&quot;rank-dot&quot;&gt;${rank}&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;v-info&quot;&gt;&lt;div class=&quot;nick&quot;&gt;${u.name}&lt;/div&gt;&lt;div class=&quot;badges&quot;&gt;${badgesHtml(u,true)}&lt;/div&gt;&lt;div class=&quot;likes&quot;&gt;&lt;span class=&quot;heart&quot;&gt;♥&lt;/span&gt;${u.likes}&lt;/div&gt;&lt;/div&gt;`;
-        vBoard.appendChild(vCard);
-      });
-      const pct = Math.min(100, Math.max(0, (goalLikes/TARGET)*100));
-      document.getElementById(&quot;goalBar&quot;).style.width = pct+&quot;%&quot;;
-      const active = Math.round((pct/100)*20);
-      [...ticksEl.children].forEach((el,idx) =&gt; el.classList.toggle(&quot;on&quot;, idx&lt;active));
-      const numEl = document.getElementById(&quot;goalNum&quot;), subEl = document.getElementById(&quot;goalSub&quot;);
-      if (goalMode===&quot;countdown&quot;) { numEl.textContent = String(Math.max(0,TARGET-goalLikes)); subEl.textContent = &quot;ЛАЙКОВ ОСТАЛОСЬ&quot;; }
-      else { numEl.innerHTML = `${goalLikes}&lt;small&gt;/ ${TARGET}&lt;/small&gt;`; subEl.textContent = &quot;ЛАЙКОВ НАКОПЛЕНО&quot;; }
-    }
-    function simulateTap() {
-      const u = users[Math.floor(Math.random()*users.length)], add = 120+Math.floor(Math.random()*580);
-      u.likes += add; goalLikes += add;
-      if (goalLikes &gt;= TARGET) return triggerGoalComplete();
-      renderAll();
-    }
-    function toggleGoalMode() {
-      goalMode = goalMode===&quot;countdown&quot; ? &quot;accumulation&quot; : &quot;countdown&quot;;
-      document.getElementById(&quot;goalModeLabel&quot;).textContent = goalMode===&quot;countdown&quot; ? &quot;Обратный&quot; : &quot;Накопление&quot;;
-      renderAll();
-    }
-    function triggerGoalComplete() {
-      const box = document.getElementById(&quot;goalBox&quot;), prev = goalLikes;
-      goalLikes = TARGET; renderAll();
-      box.classList.remove(&quot;pulse&quot;); void box.offsetWidth; box.classList.add(&quot;pulse&quot;);
-      setTimeout(() =&gt; { box.classList.remove(&quot;pulse&quot;); goalLikes = Math.max(0,(prev+600)%TARGET); renderAll(); }, 1250);
-    }
-    renderAll();
-  &lt;/script&gt;
-&lt;/body&gt;
-&lt;/html&gt;
-"
+    src="./demo_overlays.html"
     sandbox="allow-scripts"
     loading="lazy"
     style="display:block;width:100%;height:900px;border:1px solid #41334e;border-radius:13px;background:#0c0714">
@@ -1840,7 +1638,8 @@ body.ticker-accent-selected #app .preview .tickerwrap{
    <li><strong>TikTok LIVE Studio (Патч) — рекомендуется.</strong> Даёт наиболее точный подсчёт лайков и автоматически подтягивает уровни дарителей и фан-клубов прямо из студии:
     <ol style="padding-left:20px;margin-top:6px">
      <li>Полностью закройте <strong>TikTok LIVE Studio</strong>.</li>
-     <li>В программе нажмите <strong>«Патчить TikTok LIVE Studio»</strong> и подтвердите запрос прав администратора (UAC).</li>
+     <li>Запустите <strong>TikTok Like Studio от имени администратора</strong> (щелкните по ярлыку программы правой кнопкой мыши и выберите «Запуск от имени администратора»). Это необходимо для применения патча к TikTok LIVE Studio.</li>
+     <li>В программе нажмите <strong>«Патчить TikTok LIVE Studio»</strong> и подтвердите запрос прав администратора (UAC), если он появится.</li>
      <li>Дождитесь сообщения <code>Статус патча: ✓ Применён</code>, после чего можно запускать студию.</li>
      <li>Нажмите <strong>«▶ Запустить сбор»</strong>. Если нужно вернуть оригинальный файл студии, закройте её и нажмите <strong>«Откатить патч»</strong>.</li>
     </ol>
