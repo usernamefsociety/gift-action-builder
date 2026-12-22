@@ -608,21 +608,19 @@
     }
 
   
-    /* ================= TIKTOK CHAT BADGES (BOTH STYLES) ================= */
+    /* ================= COHORT BADGE ICONS (BOTH STYLES) ================= */
     .vcard .vinfo {
       gap: 2px;
     }
 
     .badges-row {
-      display: flex;
+      display: inline-flex;
       flex-direction: row;
       align-items: center;
       justify-content: center;
       flex-wrap: nowrap;
       gap: 4px;
-      width: 100%;
       min-width: 0;
-      overflow: hidden;
     }
     .badges-row:empty {
       display: none;
@@ -635,83 +633,38 @@
       gap: 3px;
     }
 
-    .tt-badge {
+    .tt-cohort-badge {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      box-sizing: border-box;
-      gap: 3px;
+      width: 22px;
+      height: 18px;
+      flex: 0 0 auto;
+      pointer-events: none;
+    }
+    .card.rank-other .tt-cohort-badge {
+      width: 18px;
       height: 15px;
-      min-height: 15px;
-      max-height: 15px;
-      padding: 0 4.5px;
-      border-radius: 4px;
-      font-family: "Segoe UI", Inter, system-ui, sans-serif;
-      font-size: 9.5px;
-      font-weight: 800;
-      line-height: 1;
-      color: #ffffff;
-      white-space: nowrap;
-      flex: 0 0 auto;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-      letter-spacing: 0.1px;
     }
-    .tt-badge > span {
-      display: inline-flex;
-      align-items: center;
+    .vcard .tt-cohort-badge {
+      width: 20px;
+      height: 16px;
+    }
+    .tt-cohort-badge img {
+      width: 100%;
       height: 100%;
-      line-height: 1;
-    }
-    .tt-badge svg {
-      width: 9px;
-      height: 9px;
-      flex: 0 0 auto;
+      object-fit: contain;
       display: block;
     }
-    .card.rank-other .tt-badge {
-      height: 13px;
-      min-height: 13px;
-      max-height: 13px;
-      padding: 0 3.5px;
-      font-size: 8.5px;
-      gap: 2px;
-      border-radius: 3px;
+    .tt-cohort-badge.is-frozen img {
+      filter: grayscale(100%) brightness(0.84);
+      opacity: 0.85;
     }
-    .card.rank-other .tt-badge svg {
-      width: 8px;
-      height: 8px;
-    }
-
-    .tt-fan {
-      padding: 0 4.5px 0 3.5px;
-      gap: 3px;
-      min-width: 0;
-      flex: 0 1 auto;
-    }
-    .tt-fan-lvl {
-      display: inline-flex;
-      align-items: center;
+    .tt-cohort-badge svg {
+      width: 100%;
       height: 100%;
-      gap: 1.5px;
-      flex: 0 0 auto;
-      line-height: 1;
+      display: block;
     }
-    .tt-fan-tag {
-      display: inline-block;
-      max-width: 48px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      padding-left: 3px;
-      border-left: 1px solid rgba(255, 255, 255, 0.35);
-      font-weight: 700;
-      line-height: 1;
-    }
-    .card.rank-other .tt-fan-tag {
-      max-width: 34px;
-      padding-left: 2px;
-    }
-
   </style>
 </head>
 <body>
@@ -919,6 +872,8 @@
         gifterLevel: Number(viewer.gifter_level || 0),
         fanLevel: Number(viewer.fan_level || 0),
         fanTag: String(viewer.fan_tag || ""),
+        fanFrozen: Boolean(viewer.fan_frozen || viewer.fan_inactive),
+        isSuperfan: Boolean(viewer.is_superfan || viewer.superfan_level),
         badgesKey: "",
         displayed: viewer.likes,
         likes: viewer.likes,
@@ -937,67 +892,103 @@
         .replace(/"/g, "&quot;");
     }
 
-    function lerpRgb(c1, c2, t) {
-      const k = Math.max(0, Math.min(1, t));
-      const r = Math.round(c1[0] + (c2[0] - c1[0]) * k);
-      const g = Math.round(c1[1] + (c2[1] - c1[1]) * k);
-      const b = Math.round(c1[2] + (c2[2] - c1[2]) * k);
-      return `rgb(${r}, ${g}, ${b})`;
-    }
+    const BADGE_BASE = "./TikTok_BADGES";
+    const GIFTER_COHORTS = [
+      [1, 4, "gifters/grade_badge_icon_lite_lv1_v1.png", "#58a6ff"],
+      [5, 9, "gifters/grade_badge_icon_lite_lv5_v1.png", "#38bdf8"],
+      [10, 14, "gifters/grade_badge_icon_lite_lv10_v1.png", "#2dd4bf"],
+      [15, 19, "gifters/grade_badge_icon_lite_lv15_v1.png", "#34d399"],
+      [20, 24, "gifters/grade_badge_icon_lite_lv20_v1.png", "#a3e635"],
+      [25, 29, "gifters/grade_badge_icon_lite_lv25_v1.png", "#facc15"],
+      [30, 34, "gifters/grade_badge_icon_lite_lv30_v1.png", "#fb923c"],
+      [35, 39, "gifters/grade_badge_icon_lite_lv35_v3.png", "#f472b6"],
+      [40, 44, "gifters/grade_badge_icon_lite_lv40_v2.png", "#c084fc"],
+      [45, 49, "gifters/grade_badge_icon_lite_lv45_v1.png", "#818cf8"],
+      [50, 9999, "gifters/grade_badge_icon_lite_lv50_v1.png", "#f43f5e"],
+    ];
+    const FAN_COHORTS = [
+      [1, 9, "fanclub/webcast-va-fans_badge_icon_lv1_v2.png", "#fb7185"],
+      [10, 19, "fanclub/webcast-va-fans_badge_icon_lv10_v2.png", "#ec4899"],
+      [20, 29, "fanclub/webcast-va-fans_badge_icon_lv20_v2.png", "#e11d48"],
+      [30, 39, "fanclub/webcast-va-fans_badge_icon_lv30_v2.png", "#f97316"],
+      [40, 49, "fanclub/webcast-va-fans_badge_icon_lv40_v2.png", "#f59e0b"],
+      [50, 9999, "fanclub/webcast-va-fans_badge_icon_lv50_v2.png", "#eab308"],
+    ];
+    const FAN_FROZEN_COHORTS = [
+      [1, 9, "fanclub_inactive/webcast-va-fans_badge_icon_lv1_grey_v2.png", "#94a3b8"],
+      [10, 19, "fanclub_inactive/webcast-va-fans_badge_icon_lv10_grey_v2.png", "#94a3b8"],
+      [20, 29, "fanclub_inactive/webcast-va-fans_badge_icon_lv20_grey_v2.png", "#94a3b8"],
+      [30, 39, "fanclub_inactive/webcast-va-fans_badge_icon_lv30_grey_v2.png", "#94a3b8"],
+      [40, 49, "fanclub_inactive/webcast-va-fans_badge_icon_lv40_grey_v3.png", "#94a3b8"],
+      [50, 9999, "fanclub_inactive/webcast-va-fans_badge_icon_lv50_grey_v2.png", "#94a3b8"],
+    ];
+    const SUPERFAN_COHORTS = [
+      [1, 9, "superfan/fans_badge_icon_lv1_v4.png", "#fde047"],
+      [10, 19, "superfan/fans_badge_icon_lv10_v4.png", "#facc15"],
+      [20, 29, "superfan/fans_badge_icon_lv20_v4.png", "#fb923c"],
+      [30, 39, "superfan/fans_badge_icon_lv30_v4.png", "#f43f5e"],
+      [40, 49, "superfan/fans_badge_icon_lv40_v4.png", "#a855f7"],
+      [50, 9999, "superfan/fans_badge_icon_lv50_v4.png", "#38bdf8"],
+    ];
 
-    function getLevelGradient(level, stops) {
-      const lv = Math.max(1, Math.min(50, Number(level) || 1));
-      let a = stops[0], b = stops[1], t = 0;
-      if (lv <= 25) {
-        a = stops[0];
-        b = stops[1];
-        t = (lv - 1) / 24;
-      } else {
-        a = stops[1];
-        b = stops[2];
-        t = (lv - 25) / 25;
+    function pickCohort(table, lv) {
+      const n = Number(lv || 0);
+      if (n <= 0) return null;
+      for (const row of table) {
+        if (n >= row[0] && n <= row[1]) return row;
       }
-      const cStart = lerpRgb(a[0], b[0], t);
-      const cEnd = lerpRgb(a[1], b[1], t);
-      return `linear-gradient(90deg, ${cStart}, ${cEnd})`;
+      return table[table.length - 1];
     }
 
-    // Gifter: 1 = светло-голубой, 25 = синий, 50 = тёмно-фиолетовый
-    const GIFTER_STOPS = [
-      [[103, 212, 255], [56, 189, 248]],  // lvl 1: light blue
-      [[59, 130, 246],  [29, 78, 216]],   // lvl 25: blue
-      [[107, 33, 168],  [59, 7, 100]],    // lvl 50: dark purple
-    ];
+    function fallbackBadgeSvg(kind, color) {
+      if (kind === "gifter") {
+        return `<svg viewBox="0 0 24 24"><polygon points="12,2 22,12 12,22 2,12" fill="${color}" stroke="#0f172a" stroke-width="1.5"/></svg>`;
+      }
+      if (kind === "superfan") {
+        return `<svg viewBox="0 0 24 24"><polygon points="12,2 15,9 22,9 16.5,14 18.5,21 12,17 5.5,21 7.5,14 2,9 9,9" fill="${color}" stroke="#0f172a" stroke-width="1.2"/></svg>`;
+      }
+      return `<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9.2C.8 8.3 3.2 4.5 7 4.5c2 0 3.7 1 5 2.5 1.3-1.5 3-2.5 5-2.5 3.8 0 6.2 3.8 4.5 7.3C19 16.5 12 21 12 21z" fill="${color}" stroke="#0f172a" stroke-width="1.2"/></svg>`;
+    }
 
-    // Fan club: 1 = ярко-розовый, 25 = оранжевый, 50 = ярко-оранжевый
-    const FAN_STOPS = [
-      [[255, 77, 166],  [236, 24, 120]],  // lvl 1: bright pink
-      [[234, 88, 12],   [194, 65, 12]],   // lvl 25: orange
-      [[255, 154, 0],   [255, 94, 0]],    // lvl 50: vivid bright orange
-    ];
+    function buildBadgeNode(kind, level, frozen) {
+      const table = kind === "gifter"
+        ? GIFTER_COHORTS
+        : (kind === "superfan" ? SUPERFAN_COHORTS : (frozen ? FAN_FROZEN_COHORTS : FAN_COHORTS));
+      const picked = pickCohort(table, level);
+      if (!picked) return null;
+      const [, , relPath, color] = picked;
+      const span = document.createElement("span");
+      span.className = "tt-cohort-badge" + (frozen ? " is-frozen" : "");
+      const img = document.createElement("img");
+      img.referrerPolicy = "no-referrer";
+      img.src = `${BADGE_BASE}/${relPath}`;
+      img.alt = "";
+      img.onerror = () => {
+        img.remove();
+        span.innerHTML = fallbackBadgeSvg(kind, color);
+      };
+      span.appendChild(img);
+      return span;
+    }
 
     function updateCardBadges(item) {
       if (!item.badgesEl) return;
       const showGifter = Boolean(styleCfg.show_gifter_level) && item.gifterLevel > 0;
-      const showFan = Boolean(styleCfg.show_fan_club) && (item.fanLevel > 0 || Boolean(item.fanTag));
-      const key = `${showGifter ? item.gifterLevel : 0}|${showFan ? item.fanLevel : 0}|${showFan ? item.fanTag : ""}`;
+      const showFan = Boolean(styleCfg.show_fan_club) && (item.fanLevel > 0 || item.isSuperfan);
+      const key = `${showGifter ? item.gifterLevel : 0}|${showFan ? item.fanLevel : 0}|${item.fanFrozen ? 1 : 0}|${item.isSuperfan ? 1 : 0}`;
       if (item.badgesKey === key) return;
       item.badgesKey = key;
 
-      let out = "";
+      item.badgesEl.replaceChildren();
       if (showGifter) {
-        const gl = item.gifterLevel;
-        const bg = getLevelGradient(gl, GIFTER_STOPS);
-        out += `<span class="tt-badge tt-gifter" style="background:${bg}">${GIFTER_SVG}<span>${gl}</span></span>`;
+        const gNode = buildBadgeNode("gifter", item.gifterLevel, false);
+        if (gNode) item.badgesEl.appendChild(gNode);
       }
       if (showFan) {
-        const fl = item.fanLevel;
-        const bg = getLevelGradient(fl || 1, FAN_STOPS);
-        const tagPart = item.fanTag ? `<span class="tt-fan-tag">${escapeHtml(item.fanTag)}</span>` : "";
-        const lvlPart = fl > 0 ? `<span>${fl}</span>` : "";
-        out += `<span class="tt-badge tt-fan" style="background:${bg}"><span class="tt-fan-lvl">${FAN_HEART_SVG}${lvlPart}</span>${tagPart}</span>`;
+        const kind = item.isSuperfan ? "superfan" : "fan";
+        const fNode = buildBadgeNode(kind, item.fanLevel || 1, item.fanFrozen);
+        if (fNode) item.badgesEl.appendChild(fNode);
       }
-      item.badgesEl.innerHTML = out;
     }
 
     function refreshBeatingAndCrown() {
@@ -1053,6 +1044,8 @@
         item.gifterLevel = Number(viewer.gifter_level || 0);
         item.fanLevel = Number(viewer.fan_level || 0);
         item.fanTag = String(viewer.fan_tag || "");
+        item.fanFrozen = Boolean(viewer.fan_frozen || viewer.fan_inactive);
+        item.isSuperfan = Boolean(viewer.is_superfan || viewer.superfan_level);
         updateCardBadges(item);
         if (!item.avatarUrl) {
           item.initialEl.textContent = (viewer.name[0] || "?").toUpperCase();
