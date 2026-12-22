@@ -1,0 +1,40 @@
+TikTok LIVE badge files successfully downloaded
+Only URLs returning valid image files are listed.
+
+[gifters]
+Level 1: grade_badge_icon_lite_lv1_v1.png
+Level 5: grade_badge_icon_lite_lv5_v1.png
+Level 10: grade_badge_icon_lite_lv10_v1.png
+Level 15: grade_badge_icon_lite_lv15_v1.png
+Level 20: grade_badge_icon_lite_lv20_v1.png
+Level 25: grade_badge_icon_lite_lv25_v1.png
+Level 30: grade_badge_icon_lite_lv30_v1.png
+Level 35: grade_badge_icon_lite_lv35_v3.png
+Level 40: grade_badge_icon_lite_lv40_v2.png
+Level 45: grade_badge_icon_lite_lv45_v1.png
+Level 50: grade_badge_icon_lite_lv50_v1.png
+
+[fanclub]
+Level 1: webcast-va-fans_badge_icon_lv1_v2.png
+Level 10: webcast-va-fans_badge_icon_lv10_v2.png
+Level 20: webcast-va-fans_badge_icon_lv20_v2.png
+Level 30: webcast-va-fans_badge_icon_lv30_v2.png
+Level 40: webcast-va-fans_badge_icon_lv40_v2.png
+Level 50: webcast-va-fans_badge_icon_lv50_v2.png
+
+[superfan]
+Level 1: fans_badge_icon_lv1_v4.png
+Level 10: fans_badge_icon_lv10_v4.png
+Level 20: fans_badge_icon_lv20_v4.png
+Level 30: fans_badge_icon_lv30_v4.png
+Level 40: fans_badge_icon_lv40_v4.png
+Level 50: fans_badge_icon_lv50_v4.png
+
+[fanclub_inactive]
+Level 1: webcast-va-fans_badge_icon_lv1_grey_v2.png
+Level 10: webcast-va-fans_badge_icon_lv10_grey_v2.png
+Level 20: webcast-va-fans_badge_icon_lv20_grey_v2.png
+Level 30: webcast-va-fans_badge_icon_lv30_grey_v2.png
+Level 40: webcast-va-fans_badge_icon_lv40_grey_v3.png
+Level 50: webcast-va-fans_badge_icon_lv50_grey_v2.png
+
