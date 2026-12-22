@@ -304,7 +304,7 @@ body.vertical-overlay .overlaypage{align-items:center!important}
 /* GIFTTRIGGER: minimalist tile — centered rounded square with 90% transparency */
 .tile.tile-minimal-style-tile{position:relative;isolation:isolate}
 .tile.tile-minimal-style-tile .panel-art{display:none!important}
-.tile.tile-minimal-style-tile:before{content:"";position:absolute;z-index:0;left:50%;top:50%;width:min(var(--panel-width,150px),var(--panel-height,126px));height:min(var(--panel-width,150px),var(--panel-height,126px));transform:translate(-50%,-50%);border-radius:16%;background:color-mix(in srgb,var(--minimal-tile-color,#6d83ff) var(--minimal-tile-opacity,100%),transparent);pointer-events:none}
+.tile.tile-minimal-style-tile:before{content:"";position:absolute;z-index:0;left:50%;top:50%;width:min(var(--panel-width,150px),var(--panel-height,126px));height:min(var(--panel-width,150px),var(--panel-height,126px));transform:translate(-50%,-50%);border-radius:16%;background:color-mix(in srgb,var(--minimal-tile-color,#6d83ff) 90%,transparent);pointer-events:none}
 .tile.tile-minimal-style-tile .gift-art,.tile.tile-minimal-style-tile .action-art{z-index:2!important}
 .tile.tile-minimal-style-tile b{z-index:3!important}
 /* v21 graphic gift cards */
@@ -1081,16 +1081,6 @@ body.overlay #randomizerWaitCard .tile.image-mode>b{
 /* Caption visibility is applied directly to each card so it works in previews and external overlays. */
 .tile.caption-hidden>b{display:none!important}
 </style>
-<style id="ticker-accent-tile-minimal-vertical-gap-fix">
-/* Keep the vertical loop seam identical to the gaps between cards for Tile Minimalism. */
-body.vertical-overlay.ticker-accent-selected .ticker-group,
-body.overlay.vertical-overlay.ticker-accent-selected .ticker-group,
-#app body.vertical-overlay.ticker-accent-selected .ticker-group{
-  display:flex!important;flex-direction:column!important;row-gap:var(--gap,22px)!important;gap:var(--gap,22px)!important;
-  padding-bottom:var(--gap,22px)!important;box-sizing:border-box!important;
-}
-body.vertical-overlay.ticker-accent-selected .ticker-group>.tile.tile-minimal-style-tile{margin:0!important;flex:0 0 auto!important}
-</style>
 <style id="ticker-accent-style">
 /* Accent ticker: preserve configured card geometry; animate scale without layout changes. */
 body.ticker-accent-selected .tickerwrap{overflow:visible!important}
@@ -1381,7 +1371,6 @@ body.ticker-accent-selected #app .preview .tickerwrap{
     <summary><span class="group-icon">▧</span>Внешний вид карточек</summary>
     <div class="formgrid">
       <div class="field"><label>Стиль карточек</label><select id="cardStyle"><option value="standard">Без стиля</option><option value="graphic">Жидкое Стекло</option><option value="cyberpunk">Киберпанк</option><option value="tile">Плитка</option><option value="tile-minimal">Плитка - Минимализм</option><option value="8bit">8-bit</option><option value="scrolls">Свитки</option><option value="neon">Неон</option></select></div>
-      <div class="field" id="minimalTileOpacityField" style="display:none"><label>Непрозрачность «Плитка - Минимализм»: <b class="rangeval" id="minimalTileOpacityVal">100%</b></label><input id="minimalTileOpacity" type="range" min="0" max="100" step="1" value="100"><span class="sub">Настройка применяется только к стилю «Плитка - Минимализм».</span></div>
       <div class="field panel-setting"><label>Цвет бокса</label><div class="row"><input id="panelColor" type="color" value="#6d83ff" style="width:58px;height:42px;padding:4px"><span class="sub">Меняет оттенок панели, сохраняя блики и неоновые грани</span></div></div>
       <div class="field panel-setting"><label>Ширина бокса: <b class="rangeval" id="panelWidthVal">150 px</b></label><input id="panelWidth" type="range" min="90" max="280" value="150"></div>
       <div class="field panel-setting"><label>Высота бокса: <b class="rangeval" id="panelHeightVal">126 px</b></label><input id="panelHeight" type="range" min="80" max="240" value="126"></div>
@@ -1587,7 +1576,6 @@ body.ticker-accent-selected #app .preview .tickerwrap{
    </div>
    <span class="pill">PRO</span>
   </div>
-  <div class="notice" style="margin-bottom:14px"><strong>Актуально для версии TikTok Live Studio 1.42.4.</strong> Если TikTok Live Studio обновилась, примените патч заново, однако корректный подсчёт не гарантируется. В таком случае ожидайте обновление приложения под новую версию TikTok Live Studio.</div>
   <div class="notice" style="margin-bottom:14px">
    <strong>TikTok Like Studio</strong> отслеживает лайки зрителей в реальном времени и предоставляет два оверлея:
    <strong>«Топ лайков»</strong> и <strong>«Цель по лайкам»</strong>.
@@ -1609,851 +1597,216 @@ body.ticker-accent-selected #app .preview .tickerwrap{
    <div><h2>Демонстрация оверлеев</h2><div class="sub">Интерактивный пример. Нажимай кнопки, чтобы увидеть обновление лайков и срабатывание цели.</div></div>
   </div>
   <iframe title="Демонстрация оверлеев TikTok Like Studio"
-    sandbox="allow-scripts"
-    loading="lazy"
-    style="display:block;width:100%;height:900px;border:1px solid #41334e;border-radius:13px;background:#0c0714" srcdoc="&lt;!doctype html&gt;
+    srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;ru&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot; /&gt;
   &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot; /&gt;
-  &lt;meta name=&quot;referrer&quot; content=&quot;no-referrer&quot; /&gt;
-  &lt;title&gt;Демонстрация оверлеев — TikTok Like Studio&lt;/title&gt;
+  &lt;title&gt;TikTok Like Studio — Демонстрация оверлеев&lt;/title&gt;
   &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.googleapis.com&quot; /&gt;
   &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.gstatic.com&quot; crossorigin /&gt;
-  &lt;link href=&quot;https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&amp;family=JetBrains+Mono:wght@700;800&amp;family=Montserrat:wght@700;800;900&amp;family=Oswald:wght@600;700&amp;family=Rubik:wght@700;800;900&amp;family=Russo+One&amp;display=swap&quot; rel=&quot;stylesheet&quot; /&gt;
+  &lt;link href=&quot;https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&amp;family=Russo+One&amp;display=swap&quot; rel=&quot;stylesheet&quot; /&gt;
   &lt;style&gt;
-    :root {
-      --opacity: 0.9;
-      --radius: 14px;
-      --scale: 1;
-      --text-scale: 1;
-      --font-family: &quot;Segoe UI&quot;, Inter, system-ui, -apple-system, sans-serif;
-      --nick-color: #38bdf8;
-      --heart-color: #ff3b6b;
-      --gold: #d4a238;
-      --silver: #9ca3af;
-      --bronze: #c87d4b;
-      --other-bg: #141417;
-      --other-border: #0a0a0c;
-      --vlist-width: 342px;
-
-      /* like-goal_2.html vars */
-      --goal-opacity: 0.94;
-      --goal-radius: 20px;
-      --goal-font: &quot;Russo One&quot;, &quot;Montserrat&quot;, &quot;Segoe UI&quot;, sans-serif;
-      --accent-color: #ff3366;
+    :root { --bg:#0c0714; --panel:#160f24; --panel-2:#1f1533; --border:#36235c; --text:#f5efff; --muted:#b6a6d6; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      background: radial-gradient(circle at 15% 10%, rgba(139,92,246,.22), transparent 45%),
+                  radial-gradient(circle at 85% 20%, rgba(255,51,102,.16), transparent 45%), var(--bg);
+      color:var(--text); font-family:&quot;Segoe UI&quot;,Inter,system-ui,sans-serif; padding:24px; min-height:100vh;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%;
-      min-height: 100%;
-      background: transparent;
-      font-family: &quot;Segoe UI&quot;, Inter, system-ui, -apple-system, sans-serif;
-      color: #ffffff;
-      overflow-x: hidden;
-      user-select: none;
+    .wrap { max-width:1280px; margin:0 auto; display:flex; flex-direction:column; gap:20px; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:16px 20px; }
+    .topbar h1 { font-size:20px; font-weight:800; }
+    .topbar p { font-size:13px; color:var(--muted); margin-top:2px; }
+    .controls { display:flex; flex-wrap:wrap; gap:8px; }
+    button { background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:8px 13px; font-size:13px; font-weight:700; cursor:pointer; }
+    button.primary { background:linear-gradient(135deg,#7c3aed,#a855f7); border-color:transparent; }
+    button.goal-btn { background:linear-gradient(135deg,#e11d48,#ff3366); border-color:transparent; }
+    .grid { display:grid; grid-template-columns:1.35fr .65fr; gap:20px; align-items:start; }
+    @media (max-width:1040px) { .grid { grid-template-columns:1fr; } }
+    .col { display:flex; flex-direction:column; gap:20px; }
+    .section { background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:14px; }
+    .section-head { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,.07); padding-bottom:10px; }
+    .section-title { font-size:14px; font-weight:800; text-transform:uppercase; letter-spacing:.9px; color:#e9d5ff; }
+    .badge-note { font-size:11px; color:var(--muted); background:rgba(255,255,255,.06); padding:3px 8px; border-radius:999px; }
+    .checker-bg {
+      border-radius:12px; padding:18px; background-color:#111017;
+      background-image: linear-gradient(45deg,rgba(255,255,255,.03) 25%,transparent 25%),
+                        linear-gradient(-45deg,rgba(255,255,255,.03) 25%,transparent 25%),
+                        linear-gradient(45deg,transparent 75%,rgba(255,255,255,.03) 75%),
+                        linear-gradient(-45deg,transparent 75%,rgba(255,255,255,.03) 75%);
+      background-size:20px 20px; background-position:0 0,0 10px,10px -10px,-10px 0; overflow-x:auto;
     }
-
-    /* Компактное размещение в одном окне:
-       слева сверху — вертикальный список,
-       справа сверху — горизонтальные плитки,
-       под ними — цель по лайкам */
-    .demo-stage {
-      display: grid;
-      grid-template-columns: var(--vlist-width) 560px;
-      gap: 20px;
-      align-items: start;
-      padding: 18px 20px;
-      width: fit-content;
-      margin: 0 auto;
+    .h-board { width:560px; display:flex; flex-direction:column; gap:10px; }
+    .h-top3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .h-top47 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+    .h-card { position:relative; border-radius:14px; padding:12px 10px 10px; display:flex; flex-direction:column; align-items:center; gap:6px; background:rgba(20,20,23,.92); border:1px solid rgba(255,255,255,.08); }
+    .h-card.r1 { background:linear-gradient(180deg,rgba(212,162,56,.48) 0%,#171619 72%); border-color:rgba(212,162,56,.55); }
+    .h-card.r2 { background:linear-gradient(180deg,rgba(156,163,175,.40) 0%,#171619 72%); border-color:rgba(156,163,175,.48); }
+    .h-card.r3 { background:linear-gradient(180deg,rgba(200,125,75,.46) 0%,#171619 72%); border-color:rgba(200,125,75,.52); }
+    .h-card.ro { padding:8px 7px 7px; gap:4px; background:#141417; }
+    .av-wrap { position:relative; width:58px; height:58px; flex-shrink:0; }
+    .h-card.ro .av-wrap { width:40px; height:40px; }
+    .av-circle { width:100%; height:100%; border-radius:50%; display:grid; place-items:center; font-weight:900; font-size:18px; color:#fff; border:3px solid #2b2936; }
+    .h-card.r1 .av-circle { border-color:#d4a238; box-shadow:0 0 12px rgba(212,162,56,.5); }
+    .h-card.r2 .av-circle { border-color:#9ca3af; }
+    .h-card.r3 .av-circle { border-color:#c87d4b; }
+    .h-card.ro .av-circle { border-width:2.5px; font-size:13px; }
+    .crown-ico { position:absolute; top:-15px; left:-6px; width:32px; height:24px; transform:rotate(-28deg); pointer-events:none; }
+    .rank-dot { position:absolute; right:-3px; bottom:-3px; width:21px; height:21px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:900; color:#fff; background:#191820; border:1.5px solid rgba(255,255,255,.22); }
+    .h-card.r1 .rank-dot { background:#d4a238; color:#14120c; }
+    .h-card.r2 .rank-dot { background:#9ca3af; color:#141518; }
+    .h-card.r3 .rank-dot { background:#c87d4b; color:#fff; }
+    .h-card.ro .rank-dot { width:17px; height:17px; font-size:9.5px; }
+    .nick { width:100%; text-align:center; font-size:14.5px; font-weight:800; color:#38bdf8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .h-card.ro .nick { font-size:12px; }
+    .badges { display:flex; align-items:center; justify-content:center; gap:3px; overflow:hidden; width:100%; }
+    .b-gift,.b-fan { display:inline-flex; align-items:center; gap:2px; height:14px; padding:0 4px; border-radius:4px; font-size:9px; font-weight:800; color:#fff; white-space:nowrap; }
+    .h-card.ro .b-gift,.h-card.ro .b-fan { height:12px; font-size:8px; padding:0 3px; }
+    .b-gift { background:linear-gradient(90deg,#3b82f6,#1d4ed8); }
+    .b-gift.hi { background:linear-gradient(90deg,#6b21a8,#3b0764); }
+    .b-fan { background:linear-gradient(90deg,#ec4899,#ea580c); }
+    .b-fan.hi { background:linear-gradient(90deg,#ff9a00,#ff5e00); }
+    .likes { display:flex; align-items:center; gap:5px; font-size:16px; font-weight:900; font-variant-numeric:tabular-nums; }
+    .h-card.ro .likes { font-size:13px; }
+    .heart { color:#ff3b6b; }
+    .v-board { width:230px; display:flex; flex-direction:column; gap:8px; }
+    .v-card { position:relative; display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:14px; background:#0d0d10; min-height:64px; }
+    .v-card.r1 { min-height:78px; margin-top:8px; background:linear-gradient(135deg,rgba(168,124,18,.92),rgba(74,56,10,.95)); border:2px solid #facc15; }
+    .v-card.r2 { min-height:70px; background:linear-gradient(135deg,rgba(120,130,145,.90),rgba(45,52,64,.95)); border:2px solid #9ca3af; }
+    .v-card.r3 { background:linear-gradient(135deg,rgba(146,86,42,.90),rgba(58,34,16,.95)); border:2px solid #b45309; }
+    .v-card .av-wrap { width:44px; height:44px; }
+    .v-card.r1 .av-wrap { width:54px; height:54px; }
+    .v-info { min-width:0; flex:1; display:flex; flex-direction:column; gap:3px; }
+    .v-info .nick,.v-info .badges,.v-info .likes { justify-content:flex-start; text-align:left; }
+    @keyframes pulseCenter {
+      0% { transform:scale(1); filter:brightness(1); }
+      25% { transform:scale(1.035); filter:brightness(1.3); }
+      50% { transform:scale(1); filter:brightness(1.1); }
+      75% { transform:scale(1.025); filter:brightness(1.25); }
+      100% { transform:scale(1); filter:brightness(1); }
     }
-
-    .demo-col-left {
-      width: var(--vlist-width);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .demo-col-right {
-      width: 560px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .demo-caption {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.55);
-      margin-bottom: 8px;
-      padding-left: 2px;
-    }
-
-    /* ================= HORIZONTAL TILES (ТОЧНО ИЗ like-top_3.html) ================= */
-    .board-h {
-      width: 560px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .top3-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
-      width: 100%;
-    }
-
-    .top47-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-      width: 100%;
-    }
-
-    .card {
-      position: relative;
-      isolation: isolate;
-      border-radius: var(--radius);
-      padding: 12px 10px 10px 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      transform-origin: top left;
-      will-change: transform;
-    }
-
-    .card::before {
-      content: &quot;&quot;;
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      border-radius: var(--radius);
-      opacity: var(--opacity);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      transition: opacity 220ms ease, border-color 420ms ease;
-      pointer-events: none;
-    }
-
-    .card.rank-1::before {
-      background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 52%, #1a1814) 0%, #171619 72%);
-      border-color: color-mix(in srgb, var(--gold) 45%, transparent);
-    }
-    .card.rank-2::before {
-      background: linear-gradient(180deg, color-mix(in srgb, var(--silver) 42%, #1e1f24) 0%, #171619 72%);
-      border-color: color-mix(in srgb, var(--silver) 40%, transparent);
-    }
-    .card.rank-3::before {
-      background: linear-gradient(180deg, color-mix(in srgb, var(--bronze) 48%, #1e1815) 0%, #171619 72%);
-      border-color: color-mix(in srgb, var(--bronze) 45%, transparent);
-    }
-
-    .card.rank-other {
-      padding: 8px 7px 7px 7px;
-      gap: 4px;
-    }
-    .card.rank-other::before {
-      background: var(--other-bg);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .card-top {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 4px;
-    }
-    .card.rank-other .card-top { padding: 0 2px; }
-
-    .rank-num {
-      position: absolute;
-      right: -3px;
-      bottom: -3px;
-      z-index: 6;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: &quot;Segoe UI&quot;, Inter, system-ui, sans-serif;
-      font-size: 12px;
-      font-weight: 900;
-      line-height: 1;
-      color: #ffffff;
-      background: var(--other-border);
-      border: 1.5px solid rgba(15, 15, 20, 0.85);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
-      pointer-events: none;
-    }
-    .card.rank-1 .rank-num { background: var(--gold); color: #14120c; }
-    .card.rank-2 .rank-num { background: var(--silver); color: #141518; }
-    .card.rank-3 .rank-num { background: var(--bronze); color: #ffffff; }
-    .card.rank-other .rank-num {
-      width: 17px;
-      height: 17px;
-      right: -2px;
-      bottom: -2px;
-      font-size: 10px;
-      background: var(--other-border);
-      color: #f3f4f6;
-      border-color: rgba(255, 255, 255, 0.22);
-    }
-
-    .avatar-wrap {
-      position: relative;
-      width: 58px;
-      height: 58px;
-      flex-shrink: 0;
-    }
-    .card.rank-other .avatar-wrap { width: 40px; height: 40px; }
-
-    .avatar-ring {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      overflow: hidden;
-      background: #23222a;
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 20px;
-      color: #e5e7eb;
-      border: 3px solid var(--other-border);
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
-    }
-    .card.rank-1 .avatar-ring { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 55%, transparent); }
-    .card.rank-2 .avatar-ring { border-color: var(--silver); box-shadow: 0 0 10px color-mix(in srgb, var(--silver) 45%, transparent); }
-    .card.rank-3 .avatar-ring { border-color: var(--bronze); box-shadow: 0 0 10px color-mix(in srgb, var(--bronze) 45%, transparent); }
-    .card.rank-other .avatar-ring { border-width: 2.5px; border-color: var(--other-border); font-size: 14px; }
-
-    @keyframes crownPop {
-      0%   { opacity: 0; transform: rotate(-28deg) scale(0.45) translateY(-8px); }
-      70%  { opacity: 1; transform: rotate(-25deg) scale(1.1) translateY(0); }
-      100% { opacity: 1; transform: rotate(-28deg) scale(1) translateY(0); }
-    }
-    @keyframes crownSpin3d {
-      0%   { transform: rotateX(-14deg) rotateY(0deg); }
-      100% { transform: rotateX(-14deg) rotateY(360deg); }
-    }
-    .crown {
-      position: absolute;
-      top: -17px;
-      left: -6px;
-      width: 36px;
-      height: 28px;
-      transform: rotate(-28deg);
-      transform-origin: center bottom;
-      perspective: 220px;
-      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.7));
-      pointer-events: none;
-      z-index: 5;
-      display: none;
-    }
-    .card.rank-1.show-crown .crown {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      animation: crownPop 420ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .crown-3d {
-      position: relative;
-      width: 17px;
-      height: 26px;
-      transform-style: preserve-3d;
-      animation: crownSpin3d 4.2s linear infinite;
-    }
-    .crown-face { position: absolute; inset: 0; width: 17px; height: 26px; backface-visibility: visible; }
-    .crown-face svg { width: 100%; height: 100%; display: block; }
-    .crown-face.f0 { transform: rotateY(0deg)   translateZ(13.5px); }
-    .crown-face.f1 { transform: rotateY(60deg)  translateZ(13.5px); filter: brightness(0.92); }
-    .crown-face.f2 { transform: rotateY(120deg) translateZ(13.5px); filter: brightness(1.06); }
-    .crown-face.f3 { transform: rotateY(180deg) translateZ(13.5px); filter: brightness(0.88); }
-    .crown-face.f4 { transform: rotateY(240deg) translateZ(13.5px); filter: brightness(1.04); }
-    .crown-face.f5 { transform: rotateY(300deg) translateZ(13.5px); filter: brightness(0.94); }
-
-    .nickname {
-      width: 100%;
-      text-align: center;
-      font-family: var(--font-family);
-      font-size: calc(16px * var(--text-scale));
-      font-weight: 800;
-      color: var(--nick-color);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
-      padding: 0 2px;
-      margin-top: 2px;
-    }
-    .card.rank-other .nickname { font-size: calc(13px * var(--text-scale)); margin-top: 1px; }
-
-    .likes-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      font-family: var(--font-family);
-      font-size: calc(18px * var(--text-scale));
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      color: #ffffff;
-      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
-    }
-    .card.rank-other .likes-row { font-size: calc(14px * var(--text-scale)); gap: 4px; }
-
-    .heart-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--heart-color);
-      width: 17px;
-      height: 17px;
-      transform-origin: center;
-      flex-shrink: 0;
-    }
-    .card.rank-other .heart-icon { width: 13px; height: 13px; }
-
-    @keyframes heartbeat {
-      0%   { transform: scale(1); }
-      14%  { transform: scale(1.34); }
-      28%  { transform: scale(1); }
-      42%  { transform: scale(1.26); }
-      70%  { transform: scale(1); }
-      100% { transform: scale(1); }
-    }
-    .heart-icon.beating { animation: heartbeat 1.05s infinite ease-in-out; }
-
-    /* ================= VERTICAL LIST (ТОЧНО ИЗ like-top_3.html) ================= */
-    .vlist-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      width: 100%;
-    }
-
-    .vcard {
-      position: relative;
-      width: 100%;
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      height: auto;
-      min-height: 64px;
-      border-radius: var(--radius);
-      background: transparent;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, calc(0.28 * var(--opacity)));
-    }
-    .vcard.rank-2 { min-height: 70px; padding: 9px 10px; }
-    .vcard.rank-1 { min-height: 80px; padding: 10px 10px; margin-top: 6px; }
-
-    .vcard::before {
-      content: &quot;&quot;;
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      z-index: 0;
-      pointer-events: none;
-      opacity: var(--opacity);
-      box-sizing: border-box;
-    }
-    .vcard &gt; * { position: relative; z-index: 1; }
-
-    .vcard.rank-1::before {
-      background: linear-gradient(135deg, rgba(168, 124, 18, 0.92), rgba(74, 56, 10, 0.95));
-      border: 2.5px solid #facc15;
-      box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
-    }
-    .vcard.rank-2::before {
-      background: linear-gradient(135deg, rgba(120, 130, 145, 0.90), rgba(45, 52, 64, 0.95));
-      border: 2.5px solid #9ca3af;
-      box-shadow: 0 0 10px rgba(156, 163, 175, 0.25);
-    }
-    .vcard.rank-3::before {
-      background: linear-gradient(135deg, rgba(146, 86, 42, 0.90), rgba(58, 34, 16, 0.95));
-      border: 2.5px solid #b45309;
-      box-shadow: 0 0 8px rgba(180, 83, 9, 0.25);
-    }
-    .vcard.rank-other::before { background: #0d0d10; border: none; }
-
-    .vcard .avatar-wrap { flex: 0 0 auto; width: 44px; height: 44px; position: relative; display: flex; align-items: center; justify-content: center; }
-    .vcard.rank-2 .avatar-wrap { width: 50px; height: 50px; }
-    .vcard.rank-1 .avatar-wrap { width: 58px; height: 58px; }
-    .vcard .avatar-ring {
-      width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #23232a;
-      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: #ffffff;
-      border: 2px solid rgba(255, 255, 255, 0.14);
-    }
-    .vcard.rank-3 .avatar-ring { border-color: rgba(180, 83, 9, 0.9); }
-    .vcard.rank-2 .avatar-ring { border-color: rgba(209, 213, 219, 0.55); }
-    .vcard.rank-1 .avatar-ring { border-color: rgba(250, 204, 21, 0.75); }
-
-    .vcard .rank-num { width: 18px; height: 18px; right: -2.5px; bottom: -2.5px; font-size: 10.5px; background: #23232a; color: #f3f4f6; border: 1.5px solid rgba(255, 255, 255, 0.22); }
-    .vcard.rank-1 .rank-num { width: 22px; height: 22px; right: -3px; bottom: -3px; font-size: 12px; background: #facc15; color: #14120c; border-color: rgba(20, 18, 12, 0.85); }
-    .vcard.rank-2 .rank-num { width: 20px; height: 20px; right: -2.5px; bottom: -2.5px; font-size: 11px; background: #9ca3af; color: #141518; border-color: rgba(20, 21, 24, 0.85); }
-    .vcard.rank-3 .rank-num { width: 19px; height: 19px; right: -3px; bottom: -3px; font-size: 10.5px; background: #b45309; color: #ffffff; border-color: rgba(20, 14, 10, 0.85); }
-
-    .vcard .crown { display: none; position: absolute; top: -15px; left: 50%; transform: translateX(-50%); width: 30px; height: 24px; z-index: 4; pointer-events: none; }
-    .vcard.rank-1.show-crown .crown { display: flex; align-items: center; justify-content: center; }
-
-    .vcard .vinfo { min-width: 0; flex: 1 1 auto; width: auto; overflow: visible; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
-    .vname-line { width: auto; max-width: 100%; display: inline-flex; align-items: center; justify-content: flex-start; gap: 6px; min-width: 0; }
-    .vname-line .nickname {
-      display: block; width: auto; max-width: none; min-width: 0; padding: 0; margin: 0;
-      font-family: var(--font-family); font-size: calc(15px * var(--text-scale)); font-weight: 800; color: var(--nick-color);
-      white-space: nowrap; overflow: visible; text-overflow: clip; text-align: left; line-height: 1.15; flex: 0 1 auto;
-    }
-    .vcard.rank-1 .vname-line .nickname { font-size: calc(17px * var(--text-scale)); }
-    .vcard.rank-2 .vname-line .nickname { font-size: calc(16px * var(--text-scale)); }
-    .vcard .likes-row { width: 100%; padding: 0; margin: 0; display: flex; align-items: center; justify-content: flex-start; gap: 6px; line-height: 1; }
-    .vcard .count { font-family: var(--font-family); font-size: calc(14px * var(--text-scale)); font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; }
-    .vcard.rank-1 .count { font-size: calc(16px * var(--text-scale)); }
-    .vcard .heart-icon { width: calc(15px * var(--text-scale)); height: calc(15px * var(--text-scale)); color: var(--heart-color); display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
-
-    /* ================= COHORT BADGE PILLS (ТОЧНО ИЗ like-top_3.html) ================= */
-    .badges-row {
-      display: inline-flex;
-      flex-direction: row;
-      align-items: center;
-      justify-content: flex-start;
-      flex-wrap: nowrap;
-      gap: 4px;
-      min-width: 0;
-    }
-    .badges-row:empty { display: none; }
-    .card .badges-row { justify-content: center; margin-top: 1px; }
-    .card.rank-other .badges-row { gap: 3px; }
-    .vcard .badges-row { justify-content: flex-start; margin-top: 0; width: auto; flex-shrink: 0; }
-
-    .tt-badge-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      height: 20px;
-      padding: 0 6px 0 4px;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-      font-family: var(--font-family);
-      font-size: calc(11.5px * var(--text-scale));
-      font-weight: 800;
-      line-height: 1;
-      color: #ffffff;
-      white-space: nowrap;
-      flex: 0 0 auto;
-      pointer-events: none;
-    }
-    .card.rank-other .tt-badge-pill { height: 17px; padding: 0 5px 0 3px; border-radius: 5px; font-size: calc(10px * var(--text-scale)); gap: 3px; }
-    .vcard .tt-badge-pill { height: 18px; padding: 0 5.5px 0 4px; border-radius: 5px; font-size: calc(10.5px * var(--text-scale)); gap: 3.5px; }
-
-    .tt-badge-icon { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; flex: 0 0 auto; }
-    .card.rank-other .tt-badge-icon { width: 12px; height: 12px; }
-    .vcard .tt-badge-icon { width: 13px; height: 13px; }
-    .tt-badge-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .tt-badge-pill.is-frozen .tt-badge-icon img { filter: grayscale(100%) brightness(0.84); opacity: 0.85; }
-    .tt-badge-icon svg { width: 100%; height: 100%; display: block; }
-    .tt-badge-num {
-      display: inline-flex;
-      align-items: center;
-      align-self: center;
-      height: 100%;
-      line-height: 1;
-      transform: translateY(0.5px);
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* ================= GOAL OVERLAY (ТОЧНО ИЗ like-goal_2.html) ================= */
-    .goal-card {
-      position: relative;
-      isolation: isolate;
-      width: 560px;
-      padding: 10px;
-      border-radius: var(--goal-radius);
-    }
-    .goal-card::before {
-      content: &quot;&quot;;
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      border-radius: var(--goal-radius);
-      background: linear-gradient(180deg, #131317 0%, #0a0a0d 100%);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
-      opacity: var(--goal-opacity);
-      pointer-events: none;
-    }
-    .goal-inner {
-      position: relative;
-      width: 100%;
-      border-radius: max(4px, calc(var(--goal-radius) - 7px));
-      border: 2px solid var(--accent-color);
-      box-shadow: inset 0 0 18px color-mix(in srgb, var(--accent-color) 12%, transparent);
-      padding: 18px 22px 12px 22px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-    .goal-title {
-      width: 100%;
-      font-family: var(--goal-font);
-      font-size: 21px;
-      font-weight: 900;
-      color: #ffffff;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      line-height: 1.2;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
-    }
-    .goal-counter {
-      width: 100%;
-      font-family: var(--goal-font);
-      font-size: 68px;
-      font-weight: 900;
-      color: var(--accent-color);
-      line-height: 1.08;
-      text-align: center;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.5px;
-      margin: 4px 0 2px 0;
-      text-shadow:
-        0 0 18px color-mix(in srgb, var(--accent-color) 32%, transparent),
-        0 3px 10px rgba(0, 0, 0, 0.75);
-      white-space: nowrap;
-    }
-    .goal-subtitle {
-      width: 100%;
-      font-family: var(--goal-font);
-      font-size: 13.5px;
-      font-weight: 800;
-      color: #9ca3af;
-      text-transform: uppercase;
-      letter-spacing: 2.2px;
-      text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-bottom: 10px;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
-    }
-    .progress-wrap { width: 100%; display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
-    .progress-track {
-      width: 100%;
-      height: 10px;
-      border-radius: 999px;
-      background: #1f1f24;
-      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85);
-      overflow: hidden;
-      position: relative;
-    }
-    .progress-fill {
-      height: 100%;
-      width: 68%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 75%, #ff85a8));
-      box-shadow: 0 0 10px color-mix(in srgb, var(--accent-color) 75%, transparent);
-      transition: width 380ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .progress-ticks { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0 6px; }
-    .tick { width: 2px; height: 7px; border-radius: 1px; background: color-mix(in srgb, var(--accent-color) 55%, #2a2a32); transition: background 260ms ease, box-shadow 260ms ease; }
-    .tick.active { background: var(--accent-color); box-shadow: 0 0 5px color-mix(in srgb, var(--accent-color) 70%, transparent); }
+    .goal-box { width:100%; max-width:440px; padding:10px; border-radius:20px; background:linear-gradient(180deg,#131317 0%,#0a0a0d 100%); border:1px solid rgba(255,255,255,.08); transform-origin:center center; }
+    .goal-box.pulse { animation:pulseCenter 1.2s ease-in-out; }
+    .goal-inner { border:2px solid #ff3366; border-radius:13px; padding:16px 18px 12px; display:flex; flex-direction:column; align-items:center; gap:4px; box-shadow:inset 0 0 18px rgba(255,51,102,.14); }
+    .goal-title { font-family:&quot;Russo One&quot;,sans-serif; font-size:18px; letter-spacing:1.5px; text-transform:uppercase; text-align:center; }
+    .goal-num { font-family:&quot;Russo One&quot;,sans-serif; font-size:56px; color:#ff3366; line-height:1.05; font-variant-numeric:tabular-nums; }
+    .goal-num small { font-size:20px; color:rgba(255,255,255,.55); margin-left:6px; }
+    .goal-sub { font-size:12px; font-weight:800; letter-spacing:2px; color:#9ca3af; text-transform:uppercase; margin-bottom:8px; }
+    .bar { width:100%; height:10px; border-radius:999px; background:#1f1f24; overflow:hidden; }
+    .bar-fill { height:100%; width:64%; border-radius:999px; background:linear-gradient(90deg,#ff3366,#ff85a8); transition:width 350ms ease; }
+    .ticks { width:100%; display:flex; justify-content:space-between; padding:6px 4px 0; }
+    .ticks i { display:block; width:2px; height:7px; background:#3b2b36; border-radius:1px; }
+    .ticks i.on { background:#ff3366; }
   &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
-  &lt;div class=&quot;demo-stage&quot;&gt;
-    &lt;!-- СЛЕВА СВЕРХУ: Вертикальный список --&gt;
-    &lt;div class=&quot;demo-col-left&quot;&gt;
-      &lt;div class=&quot;demo-caption&quot;&gt;Топ лайков — Вертикальный список&lt;/div&gt;
-      &lt;div class=&quot;vlist-grid&quot; id=&quot;vlist&quot;&gt;&lt;/div&gt;
-    &lt;/div&gt;
-
-    &lt;!-- СПРАВА: Горизонтальные плитки + под ними общий счётчик цели --&gt;
-    &lt;div class=&quot;demo-col-right&quot;&gt;
+  &lt;div class=&quot;wrap&quot;&gt;
+    &lt;div class=&quot;topbar&quot;&gt;
       &lt;div&gt;
-        &lt;div class=&quot;demo-caption&quot;&gt;Топ лайков — Горизонтальные плитки&lt;/div&gt;
-        &lt;div class=&quot;board-h&quot;&gt;
-          &lt;div class=&quot;top3-grid&quot; id=&quot;top3&quot;&gt;&lt;/div&gt;
-          &lt;div class=&quot;top47-grid&quot; id=&quot;top47&quot;&gt;&lt;/div&gt;
-        &lt;/div&gt;
+        &lt;h1&gt;TikTok Like Studio — Демонстрация оверлеев&lt;/h1&gt;
+        &lt;p&gt;Интерактивный предпросмотр двух стилей «Топ лайков» и оверлея «Цель по лайкам»&lt;/p&gt;
       &lt;/div&gt;
-
-      &lt;div&gt;
-        &lt;div class=&quot;demo-caption&quot;&gt;Цель по общим лайкам&lt;/div&gt;
-        &lt;div class=&quot;goal-card&quot;&gt;
-          &lt;div class=&quot;goal-inner&quot;&gt;
-            &lt;div class=&quot;goal-title&quot;&gt;ТОРБИНКА НА 50 МОНЕТОК&lt;/div&gt;
-            &lt;div class=&quot;goal-counter&quot; id=&quot;goalCounter&quot;&gt;3200&lt;/div&gt;
-            &lt;div class=&quot;goal-subtitle&quot;&gt;ЛАЙКОВ ОСТАЛОСЬ&lt;/div&gt;
-            &lt;div class=&quot;progress-wrap&quot;&gt;
-              &lt;div class=&quot;progress-track&quot;&gt;&lt;div class=&quot;progress-fill&quot; id=&quot;progressFill&quot;&gt;&lt;/div&gt;&lt;/div&gt;
-              &lt;div class=&quot;progress-ticks&quot; id=&quot;ticksEl&quot;&gt;&lt;/div&gt;
-            &lt;/div&gt;
+      &lt;div class=&quot;controls&quot;&gt;
+        &lt;button class=&quot;primary&quot; onclick=&quot;simulateTap()&quot;&gt;+ Тестовые лайки&lt;/button&gt;
+        &lt;button class=&quot;goal-btn&quot; onclick=&quot;triggerGoalComplete()&quot;&gt;Симулировать цель&lt;/button&gt;
+        &lt;button onclick=&quot;toggleGoalMode()&quot;&gt;Режим цели: &lt;span id=&quot;goalModeLabel&quot;&gt;Обратный&lt;/span&gt;&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;grid&quot;&gt;
+      &lt;div class=&quot;col&quot;&gt;
+        &lt;section class=&quot;section&quot;&gt;
+          &lt;div class=&quot;section-head&quot;&gt;&lt;span class=&quot;section-title&quot;&gt;1. Топ лайков — Горизонтальные плитки&lt;/span&gt;&lt;span class=&quot;badge-note&quot;&gt;Топ 1–7&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;checker-bg&quot;&gt;&lt;div class=&quot;h-board&quot;&gt;&lt;div class=&quot;h-top3&quot; id=&quot;hTop3&quot;&gt;&lt;/div&gt;&lt;div class=&quot;h-top47&quot; id=&quot;hTop47&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;/section&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;col&quot;&gt;
+        &lt;section class=&quot;section&quot;&gt;
+          &lt;div class=&quot;section-head&quot;&gt;&lt;span class=&quot;section-title&quot;&gt;3. Цель по лайкам&lt;/span&gt;&lt;span class=&quot;badge-note&quot;&gt;Автоперезапуск&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;checker-bg&quot; style=&quot;display:flex;justify-content:center;&quot;&gt;
+            &lt;div class=&quot;goal-box&quot; id=&quot;goalBox&quot;&gt;&lt;div class=&quot;goal-inner&quot;&gt;
+              &lt;div class=&quot;goal-title&quot;&gt;ТОРБИНКА НА 50 МОНЕТОК&lt;/div&gt;
+              &lt;div class=&quot;goal-num&quot; id=&quot;goalNum&quot;&gt;3600&lt;/div&gt;
+              &lt;div class=&quot;goal-sub&quot; id=&quot;goalSub&quot;&gt;ЛАЙКОВ ОСТАЛОСЬ&lt;/div&gt;
+              &lt;div class=&quot;bar&quot;&gt;&lt;div class=&quot;bar-fill&quot; id=&quot;goalBar&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;ticks&quot; id=&quot;goalTicks&quot;&gt;&lt;/div&gt;
+            &lt;/div&gt;&lt;/div&gt;
           &lt;/div&gt;
-        &lt;/div&gt;
+        &lt;/section&gt;
+        &lt;section class=&quot;section&quot;&gt;
+          &lt;div class=&quot;section-head&quot;&gt;&lt;span class=&quot;section-title&quot;&gt;2. Топ лайков — Вертикальный список&lt;/span&gt;&lt;span class=&quot;badge-note&quot;&gt;Топ 1–7&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;checker-bg&quot;&gt;&lt;div class=&quot;v-board&quot; id=&quot;vBoard&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;/section&gt;
       &lt;/div&gt;
     &lt;/div&gt;
   &lt;/div&gt;
-
   &lt;script&gt;
-    const fmt = new Intl.NumberFormat(&quot;ru-RU&quot;);
-    const BADGE_BASE = &quot;./TikTok_BADGES&quot;;
-
-    const CROWN_FACE_SVG = `
-      &lt;svg viewBox=&quot;0 0 20 30&quot; fill=&quot;none&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;
-        &lt;defs&gt;
-          &lt;linearGradient id=&quot;cg3d&quot; x1=&quot;0&quot; y1=&quot;0&quot; x2=&quot;20&quot; y2=&quot;30&quot; gradientUnits=&quot;userSpaceOnUse&quot;&gt;
-            &lt;stop offset=&quot;0%&quot; stop-color=&quot;#fff5b8&quot;/&gt;
-            &lt;stop offset=&quot;45%&quot; stop-color=&quot;#f5b82e&quot;/&gt;
-            &lt;stop offset=&quot;100%&quot; stop-color=&quot;#a8650c&quot;/&gt;
-          &lt;/linearGradient&gt;
-        &lt;/defs&gt;
-        &lt;path d=&quot;M0 24 L0 14 L5 18 L10 6 L15 18 L20 14 L20 24 Z&quot; fill=&quot;url(#cg3d)&quot; stroke=&quot;#7a4808&quot; stroke-width=&quot;1.2&quot; stroke-linejoin=&quot;round&quot;/&gt;
-        &lt;rect x=&quot;0&quot; y=&quot;23.5&quot; width=&quot;20&quot; height=&quot;5&quot; fill=&quot;url(#cg3d)&quot; stroke=&quot;#7a4808&quot; stroke-width=&quot;1.1&quot;/&gt;
-        &lt;circle cx=&quot;10&quot; cy=&quot;4.2&quot; r=&quot;2.6&quot; fill=&quot;#fff9d6&quot; stroke=&quot;#8f5307&quot; stroke-width=&quot;1&quot;/&gt;
-        &lt;circle cx=&quot;10&quot; cy=&quot;26&quot; r=&quot;1.4&quot; fill=&quot;#ff3b6b&quot;/&gt;
-      &lt;/svg&gt;
-    `;
-    const CROWN_SVG = `
-      &lt;div class=&quot;crown-3d&quot;&gt;
-        &lt;div class=&quot;crown-face f0&quot;&gt;${CROWN_FACE_SVG}&lt;/div&gt;
-        &lt;div class=&quot;crown-face f1&quot;&gt;${CROWN_FACE_SVG}&lt;/div&gt;
-        &lt;div class=&quot;crown-face f2&quot;&gt;${CROWN_FACE_SVG}&lt;/div&gt;
-        &lt;div class=&quot;crown-face f3&quot;&gt;${CROWN_FACE_SVG}&lt;/div&gt;
-        &lt;div class=&quot;crown-face f4&quot;&gt;${CROWN_FACE_SVG}&lt;/div&gt;
-        &lt;div class=&quot;crown-face f5&quot;&gt;${CROWN_FACE_SVG}&lt;/div&gt;
-      &lt;/div&gt;
-    `;
-    const HEART_SVG = `
-      &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;currentColor&quot; width=&quot;100%&quot; height=&quot;100%&quot;&gt;
-        &lt;path d=&quot;M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z&quot;/&gt;
-      &lt;/svg&gt;
-    `;
-
-    const GIFTER_TIERS = [
-      [1,  &quot;rgba(120,158,231,0.6)&quot;,  &quot;gifters/grade_badge_icon_lite_lv1_v1.png&quot;,  &quot;#789EE7&quot;],
-      [5,  &quot;rgba(104,148,240,0.6)&quot;,  &quot;gifters/grade_badge_icon_lite_lv5_v1.png&quot;,  &quot;#6894F0&quot;],
-      [10, &quot;rgba(63,125,246,0.6)&quot;,   &quot;gifters/grade_badge_icon_lite_lv10_v1.png&quot;, &quot;#3F7DF6&quot;],
-      [15, &quot;rgba(71,126,255,0.7)&quot;,   &quot;gifters/grade_badge_icon_lite_lv15_v1.png&quot;, &quot;#477EFF&quot;],
-      [20, &quot;rgba(71,90,255,0.7)&quot;,    &quot;gifters/grade_badge_icon_lite_lv20_v1.png&quot;, &quot;#475AFF&quot;],
-      [25, &quot;rgba(39,47,243,0.7)&quot;,    &quot;gifters/grade_badge_icon_lite_lv25_v1.png&quot;, &quot;#272FF3&quot;],
-      [30, &quot;rgba(96,56,247,0.7)&quot;,    &quot;gifters/grade_badge_icon_lite_lv30_v1.png&quot;, &quot;#6038F7&quot;],
-      [35, &quot;rgba(124,52,246,0.7)&quot;,   &quot;gifters/grade_badge_icon_lite_lv35_v3.png&quot;, &quot;#7C34F6&quot;],
-      [40, &quot;rgba(150,48,232,0.75)&quot;,  &quot;gifters/grade_badge_icon_lite_lv40_v2.png&quot;, &quot;#9630E8&quot;],
-      [45, &quot;rgba(190,52,214,0.75)&quot;,  &quot;gifters/grade_badge_icon_lite_lv45_v1.png&quot;, &quot;#BE34D6&quot;],
-      [50, &quot;rgba(214,46,176,0.8)&quot;,   &quot;gifters/grade_badge_icon_lite_lv50_v1.png&quot;, &quot;#D62EB0&quot;],
+    const users = [
+      { name:&quot;Кира Нокс&quot;, color:&quot;#7c3aed&quot;, gifter:42, fan:18, tag:&quot;GIFT&quot;, likes:15005 },
+      { name:&quot;Danil&quot;, color:&quot;#2563eb&quot;, gifter:28, fan:0, tag:&quot;&quot;, likes:10536 },
+      { name:&quot;Sova&quot;, color:&quot;#0891b2&quot;, gifter:34, fan:12, tag:&quot;GIFT&quot;, likes:7056 },
+      { name:&quot;Luna&quot;, color:&quot;#db2777&quot;, gifter:19, fan:7, tag:&quot;GIFT&quot;, likes:4210 },
+      { name:&quot;Atlas&quot;, color:&quot;#4f46e5&quot;, gifter:14, fan:0, tag:&quot;&quot;, likes:3180 },
+      { name:&quot;MaxShut&quot;, color:&quot;#d97706&quot;, gifter:23, fan:15, tag:&quot;GIFT&quot;, likes:1940 },
+      { name:&quot;Просто Діма&quot;, color:&quot;#059669&quot;, gifter:9, fan:0, tag:&quot;&quot;, likes:890 }
     ];
-    const FAN_COHORTS = [
-      [1, 9,    &quot;fanclub/webcast-va-fans_badge_icon_lv1_v2.png&quot;,  &quot;#FF5E3A&quot;],
-      [10, 19,  &quot;fanclub/webcast-va-fans_badge_icon_lv10_v2.png&quot;, &quot;#FF5E3A&quot;],
-      [20, 29,  &quot;fanclub/webcast-va-fans_badge_icon_lv20_v2.png&quot;, &quot;#FF5E3A&quot;],
-      [30, 39,  &quot;fanclub/webcast-va-fans_badge_icon_lv30_v2.png&quot;, &quot;#FF5E3A&quot;],
-      [40, 49,  &quot;fanclub/webcast-va-fans_badge_icon_lv40_v2.png&quot;, &quot;#FF5E3A&quot;],
-      [50, 9999,&quot;fanclub/webcast-va-fans_badge_icon_lv50_v2.png&quot;, &quot;#FF5E3A&quot;],
-    ];
-    const FAN_FROZEN_COHORTS = [
-      [1, 9,    &quot;fanclub_inactive/webcast-va-fans_badge_icon_lv1_grey_v2.png&quot;,  &quot;#9A948C&quot;],
-      [10, 19,  &quot;fanclub_inactive/webcast-va-fans_badge_icon_lv10_grey_v2.png&quot;, &quot;#9A948C&quot;],
-      [20, 29,  &quot;fanclub_inactive/webcast-va-fans_badge_icon_lv20_grey_v2.png&quot;, &quot;#9A948C&quot;],
-      [30, 39,  &quot;fanclub_inactive/webcast-va-fans_badge_icon_lv30_grey_v2.png&quot;, &quot;#9A948C&quot;],
-      [40, 49,  &quot;fanclub_inactive/webcast-va-fans_badge_icon_lv40_grey_v3.png&quot;, &quot;#9A948C&quot;],
-      [50, 9999,&quot;fanclub_inactive/webcast-va-fans_badge_icon_lv50_grey_v2.png&quot;, &quot;#9A948C&quot;],
-    ];
-    const SUPERFAN_COHORTS = [
-      [1, 9,    &quot;superfan/fans_badge_icon_lv1_v4.png&quot;, &quot;#A74A0E&quot;],
-      [10, 19,  &quot;superfan/fans_badge_icon_lv10_v4.png&quot;,&quot;#A74A0E&quot;],
-      [20, 29,  &quot;superfan/fans_badge_icon_lv20_v4.png&quot;,&quot;#A74A0E&quot;],
-      [30, 39,  &quot;superfan/fans_badge_icon_lv30_v4.png&quot;,&quot;#A74A0E&quot;],
-      [40, 49,  &quot;superfan/fans_badge_icon_lv40_v4.png&quot;,&quot;#A74A0E&quot;],
-      [50, 9999,&quot;superfan/fans_badge_icon_lv50_v4.png&quot;,&quot;#A74A0E&quot;],
-    ];
-
-    function pickGifterTier(lv) {
-      const n = Number(lv || 0);
-      if (n &lt;= 0) return null;
-      let chosen = GIFTER_TIERS[0];
-      for (const t of GIFTER_TIERS) if (n &gt;= t[0]) chosen = t;
-      return chosen;
+    const TARGET = 10000;
+    let goalLikes = 6400, goalMode = &quot;countdown&quot;;
+    const ticksEl = document.getElementById(&quot;goalTicks&quot;);
+    for (let i = 0; i &lt; 20; i++) ticksEl.appendChild(document.createElement(&quot;i&quot;));
+    const badgesHtml = (u, compact=false) =&gt;
+      (u.gifter ? `&lt;span class=&quot;b-gift ${u.gifter&gt;=35?&quot;hi&quot;:&quot;&quot;}&quot;&gt;♦ ${u.gifter}&lt;/span&gt;` : &quot;&quot;) +
+      (u.fan ? `&lt;span class=&quot;b-fan ${u.fan&gt;=20?&quot;hi&quot;:&quot;&quot;}&quot;&gt;♥ ${u.fan}${u.tag&amp;&amp;!compact?&quot; | &quot;+u.tag:&quot;&quot;}&lt;/span&gt;` : &quot;&quot;);
+    function renderAll() {
+      users.sort((a,b) =&gt; b.likes - a.likes);
+      const hTop3 = document.getElementById(&quot;hTop3&quot;), hTop47 = document.getElementById(&quot;hTop47&quot;), vBoard = document.getElementById(&quot;vBoard&quot;);
+      hTop3.innerHTML = hTop47.innerHTML = vBoard.innerHTML = &quot;&quot;;
+      users.forEach((u,i) =&gt; {
+        const rank = i+1, rc = rank&lt;=3?`r${rank}`:&quot;ro&quot;, initial = u.name[0].toUpperCase();
+        const crown = rank===1 ? `&lt;svg class=&quot;crown-ico&quot; viewBox=&quot;0 0 36 28&quot;&gt;&lt;path d=&quot;M2 22 L2 11 L9 16 L18 4 L27 16 L34 11 L34 22 Z&quot; fill=&quot;#f5b82e&quot; stroke=&quot;#7a4808&quot; stroke-width=&quot;2&quot;/&gt;&lt;/svg&gt;` : &quot;&quot;;
+        const hCard = document.createElement(&quot;div&quot;);
+        hCard.className = `h-card ${rc}`;
+        hCard.innerHTML = `&lt;div class=&quot;av-wrap&quot;&gt;${crown}&lt;div class=&quot;av-circle&quot; style=&quot;background:${u.color}&quot;&gt;${initial}&lt;/div&gt;&lt;div class=&quot;rank-dot&quot;&gt;${rank}&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;nick&quot;&gt;${u.name}&lt;/div&gt;&lt;div class=&quot;badges&quot;&gt;${badgesHtml(u,rank&gt;3)}&lt;/div&gt;&lt;div class=&quot;likes&quot;&gt;&lt;span class=&quot;heart&quot;&gt;♥&lt;/span&gt;${u.likes}&lt;/div&gt;`;
+        (rank&lt;=3?hTop3:hTop47).appendChild(hCard);
+        const vCard = document.createElement(&quot;div&quot;);
+        vCard.className = `v-card ${rank&lt;=3?`r${rank}`:&quot;&quot;}`;
+        vCard.innerHTML = `&lt;div class=&quot;av-wrap&quot;&gt;${crown}&lt;div class=&quot;av-circle&quot; style=&quot;background:${u.color}&quot;&gt;${initial}&lt;/div&gt;&lt;div class=&quot;rank-dot&quot;&gt;${rank}&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;v-info&quot;&gt;&lt;div class=&quot;nick&quot;&gt;${u.name}&lt;/div&gt;&lt;div class=&quot;badges&quot;&gt;${badgesHtml(u,true)}&lt;/div&gt;&lt;div class=&quot;likes&quot;&gt;&lt;span class=&quot;heart&quot;&gt;♥&lt;/span&gt;${u.likes}&lt;/div&gt;&lt;/div&gt;`;
+        vBoard.appendChild(vCard);
+      });
+      const pct = Math.min(100, Math.max(0, (goalLikes/TARGET)*100));
+      document.getElementById(&quot;goalBar&quot;).style.width = pct+&quot;%&quot;;
+      const active = Math.round((pct/100)*20);
+      [...ticksEl.children].forEach((el,idx) =&gt; el.classList.toggle(&quot;on&quot;, idx&lt;active));
+      const numEl = document.getElementById(&quot;goalNum&quot;), subEl = document.getElementById(&quot;goalSub&quot;);
+      if (goalMode===&quot;countdown&quot;) { numEl.textContent = String(Math.max(0,TARGET-goalLikes)); subEl.textContent = &quot;ЛАЙКОВ ОСТАЛОСЬ&quot;; }
+      else { numEl.innerHTML = `${goalLikes}&lt;small&gt;/ ${TARGET}&lt;/small&gt;`; subEl.textContent = &quot;ЛАЙКОВ НАКОПЛЕНО&quot;; }
     }
-    function pickFanCohort(table, lv) {
-      const n = Number(lv || 0);
-      if (n &lt;= 0) return null;
-      for (const r of table) if (n &gt;= r[0] &amp;&amp; n &lt;= r[1]) return r;
-      return table[table.length - 1];
+    function simulateTap() {
+      const u = users[Math.floor(Math.random()*users.length)], add = 120+Math.floor(Math.random()*580);
+      u.likes += add; goalLikes += add;
+      if (goalLikes &gt;= TARGET) return triggerGoalComplete();
+      renderAll();
     }
-    function fallbackBadgeSvg(kind, color) {
-      if (kind === &quot;gifter&quot;) return `&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&lt;polygon points=&quot;12,2 22,12 12,22 2,12&quot; fill=&quot;${color}&quot; stroke=&quot;#0f172a&quot; stroke-width=&quot;1.5&quot;/&gt;&lt;/svg&gt;`;
-      if (kind === &quot;superfan&quot;) return `&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&lt;polygon points=&quot;12,2 15,9 22,9 16.5,14 18.5,21 12,17 5.5,21 7.5,14 2,9 9,9&quot; fill=&quot;${color}&quot; stroke=&quot;#0f172a&quot; stroke-width=&quot;1.2&quot;/&gt;&lt;/svg&gt;`;
-      return `&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&lt;path d=&quot;M12 21s-7-4.5-9.5-9.2C.8 8.3 3.2 4.5 7 4.5c2 0 3.7 1 5 2.5 1.3-1.5 3-2.5 5-2.5 3.8 0 6.2 3.8 4.5 7.3C19 16.5 12 21 12 21z&quot; fill=&quot;${color}&quot; stroke=&quot;#0f172a&quot; stroke-width=&quot;1.2&quot;/&gt;&lt;/svg&gt;`;
+    function toggleGoalMode() {
+      goalMode = goalMode===&quot;countdown&quot; ? &quot;accumulation&quot; : &quot;countdown&quot;;
+      document.getElementById(&quot;goalModeLabel&quot;).textContent = goalMode===&quot;countdown&quot; ? &quot;Обратный&quot; : &quot;Накопление&quot;;
+      renderAll();
     }
-    function buildBadgePill(bgColor, relPath, fallbackColor, kind, levelText, frozen) {
-      const pill = document.createElement(&quot;span&quot;);
-      pill.className = &quot;tt-badge-pill&quot; + (frozen ? &quot; is-frozen&quot; : &quot;&quot;);
-      pill.style.background = bgColor;
-
-      const iconWrap = document.createElement(&quot;span&quot;);
-      iconWrap.className = &quot;tt-badge-icon&quot;;
-      const img = document.createElement(&quot;img&quot;);
-      img.referrerPolicy = &quot;no-referrer&quot;;
-      img.src = `${BADGE_BASE}/${relPath}`;
-      img.alt = &quot;&quot;;
-      img.onerror = () =&gt; { img.remove(); iconWrap.innerHTML = fallbackBadgeSvg(kind, fallbackColor); };
-      iconWrap.appendChild(img);
-
-      const num = document.createElement(&quot;span&quot;);
-      num.className = &quot;tt-badge-num&quot;;
-      num.textContent = String(levelText);
-
-      pill.append(iconWrap, num);
-      return pill;
+    function triggerGoalComplete() {
+      const box = document.getElementById(&quot;goalBox&quot;), prev = goalLikes;
+      goalLikes = TARGET; renderAll();
+      box.classList.remove(&quot;pulse&quot;); void box.offsetWidth; box.classList.add(&quot;pulse&quot;);
+      setTimeout(() =&gt; { box.classList.remove(&quot;pulse&quot;); goalLikes = Math.max(0,(prev+600)%TARGET); renderAll(); }, 1250);
     }
-    function buildBadges(u) {
-      const row = document.createElement(&quot;span&quot;);
-      row.className = &quot;badges-row&quot;;
-      if (u.gifter &gt; 0) {
-        const gt = pickGifterTier(u.gifter);
-        if (gt) row.appendChild(buildBadgePill(gt[1], gt[2], gt[3], &quot;gifter&quot;, u.gifter, false));
-      }
-      if (u.fan &gt; 0 || u.superfan) {
-        const lvl = u.fan || 1;
-        if (u.frozen) {
-          const ft = pickFanCohort(FAN_FROZEN_COHORTS, lvl);
-          if (ft) row.appendChild(buildBadgePill(&quot;#9A948C&quot;, ft[2], ft[3], &quot;fan&quot;, lvl, true));
-        } else if (u.superfan) {
-          const st = pickFanCohort(SUPERFAN_COHORTS, lvl);
-          if (st) row.appendChild(buildBadgePill(&quot;#A74A0E&quot;, st[2], st[3], &quot;superfan&quot;, lvl, false));
-        } else {
-          const ft = pickFanCohort(FAN_COHORTS, lvl);
-          if (ft) row.appendChild(buildBadgePill(&quot;rgba(255,94,58,0.5)&quot;, ft[2], ft[3], &quot;fan&quot;, lvl, false));
-        }
-      }
-      return row;
-    }
-
-    const DEMO_USERS = [
-      { id: &quot;1&quot;, name: &quot;Кира Нокс&quot;,   likes: 15005, gifter: 42, fan: 18, superfan: true,  frozen: false, beat: true },
-      { id: &quot;2&quot;, name: &quot;Danil&quot;,       likes: 10536, gifter: 27, fan: 12, superfan: false, frozen: true,  beat: true },
-      { id: &quot;3&quot;, name: &quot;Sova&quot;,        likes: 7056,  gifter: 38, fan: 24, superfan: false, frozen: false, beat: false },
-      { id: &quot;4&quot;, name: &quot;Luna&quot;,        likes: 4210,  gifter: 14, fan: 5,  superfan: false, frozen: false, beat: false },
-      { id: &quot;5&quot;, name: &quot;Atlas&quot;,       likes: 3180,  gifter: 7,  fan: 0,  superfan: false, frozen: false, beat: false },
-      { id: &quot;6&quot;, name: &quot;MaxShut&quot;,     likes: 1940,  gifter: 49, fan: 33, superfan: true,  frozen: false, beat: false },
-      { id: &quot;7&quot;, name: &quot;Просто Діма&quot;, likes: 890,   gifter: 2,  fan: 0,  superfan: false, frozen: false, beat: false },
-    ];
-
-    const top3El = document.getElementById(&quot;top3&quot;);
-    const top47El = document.getElementById(&quot;top47&quot;);
-    const vlistEl = document.getElementById(&quot;vlist&quot;);
-    const ticksEl = document.getElementById(&quot;ticksEl&quot;);
-    const progressFill = document.getElementById(&quot;progressFill&quot;);
-    const goalCounter = document.getElementById(&quot;goalCounter&quot;);
-
-    const TICK_COUNT = 20;
-    const tickEls = [];
-    for (let i = 0; i &lt; TICK_COUNT; i++) {
-      const t = document.createElement(&quot;div&quot;);
-      t.className = &quot;tick&quot;;
-      ticksEl.appendChild(t);
-      tickEls.push(t);
-    }
-
-    const vCountEls = [];
-    const hCountEls = [];
-
-    DEMO_USERS.forEach((u, i) =&gt; {
-      const rc = i === 0 ? &quot;rank-1&quot; : i === 1 ? &quot;rank-2&quot; : i === 2 ? &quot;rank-3&quot; : &quot;rank-other&quot;;
-      const init = (u.name[0] || &quot;?&quot;).toUpperCase();
-
-      // Vertical card (left column, badges LEFT of nickname)
-      const vc = document.createElement(&quot;div&quot;);
-      vc.className = `vcard ${rc}` + (i === 0 ? &quot; show-crown&quot; : &quot;&quot;);
-      vc.innerHTML = `
-        &lt;div class=&quot;avatar-wrap&quot;&gt;
-          &lt;div class=&quot;crown&quot;&gt;${CROWN_SVG}&lt;/div&gt;
-          &lt;div class=&quot;avatar-ring&quot;&gt;&lt;span&gt;${init}&lt;/span&gt;&lt;/div&gt;
-          &lt;div class=&quot;rank-num&quot;&gt;${i + 1}&lt;/div&gt;
-        &lt;/div&gt;
-        &lt;div class=&quot;vinfo&quot;&gt;
-          &lt;div class=&quot;vname-line&quot;&gt;&lt;/div&gt;
-          &lt;div class=&quot;likes-row&quot;&gt;
-            &lt;span class=&quot;count&quot;&gt;${fmt.format(u.likes)}&lt;/span&gt;
-            &lt;span class=&quot;heart-icon ${u.beat ? &quot;beating&quot; : &quot;&quot;}&quot;&gt;${HEART_SVG}&lt;/span&gt;
-          &lt;/div&gt;
-        &lt;/div&gt;
-      `;
-      const vnameLine = vc.querySelector(&quot;.vname-line&quot;);
-      vnameLine.appendChild(buildBadges(u));
-      const vnick = document.createElement(&quot;span&quot;);
-      vnick.className = &quot;nickname&quot;;
-      vnick.textContent = u.name;
-      vnameLine.appendChild(vnick);
-      vCountEls.push(vc.querySelector(&quot;.count&quot;));
-      vlistEl.appendChild(vc);
-
-      // Horizontal card (right column, badges BELOW nickname)
-      const hc = document.createElement(&quot;div&quot;);
-      hc.className = `card ${rc}` + (i === 0 ? &quot; show-crown&quot; : &quot;&quot;);
-      hc.innerHTML = `
-        &lt;div class=&quot;card-top&quot;&gt;
-          &lt;div class=&quot;avatar-wrap&quot;&gt;
-            &lt;div class=&quot;crown&quot;&gt;${CROWN_SVG}&lt;/div&gt;
-            &lt;div class=&quot;avatar-ring&quot;&gt;&lt;span&gt;${init}&lt;/span&gt;&lt;/div&gt;
-            &lt;div class=&quot;rank-num&quot;&gt;${i + 1}&lt;/div&gt;
-          &lt;/div&gt;
-        &lt;/div&gt;
-        &lt;div class=&quot;nickname&quot;&gt;${u.name}&lt;/div&gt;
-        &lt;div class=&quot;likes-row&quot;&gt;
-          &lt;span class=&quot;heart-icon ${u.beat ? &quot;beating&quot; : &quot;&quot;}&quot;&gt;${HEART_SVG}&lt;/span&gt;
-          &lt;span class=&quot;count&quot;&gt;${fmt.format(u.likes)}&lt;/span&gt;
-        &lt;/div&gt;
-      `;
-      hc.insertBefore(buildBadges(u), hc.querySelector(&quot;.likes-row&quot;));
-      hCountEls.push(hc.querySelector(&quot;.count&quot;));
-      if (i &lt; 3) top3El.appendChild(hc);
-      else top47El.appendChild(hc);
-    });
-
-    // Live demo simulation for likes and goal countdown
-    const GOAL_TARGET = 10000;
-    let goalCurrent = 6800;
-
-    function updateGoalVisual() {
-      const pct = Math.min(100, Math.max(0, (goalCurrent / GOAL_TARGET) * 100));
-      progressFill.style.width = `${pct}%`;
-      const activeTicks = Math.round((pct / 100) * TICK_COUNT);
-      for (let i = 0; i &lt; TICK_COUNT; i++) {
-        tickEls[i].classList.toggle(&quot;active&quot;, i &lt; activeTicks);
-      }
-      goalCounter.textContent = String(Math.max(0, GOAL_TARGET - goalCurrent));
-    }
-    updateGoalVisual();
-
-    setInterval(() =&gt; {
-      const idx = Math.floor(Math.random() * 3);
-      const add = 12 + Math.floor(Math.random() * 35);
-      DEMO_USERS[idx].likes += add;
-      vCountEls[idx].textContent = fmt.format(DEMO_USERS[idx].likes);
-      hCountEls[idx].textContent = fmt.format(DEMO_USERS[idx].likes);
-
-      goalCurrent += add;
-      if (goalCurrent &gt;= GOAL_TARGET) goalCurrent = 1200;
-      updateGoalVisual();
-    }, 1400);
+    renderAll();
   &lt;/script&gt;
 &lt;/body&gt;
 &lt;/html&gt;
-" style="width:100%;height:760px;border:0;border-radius:12px;background:transparent" loading="lazy">
+"
+    sandbox="allow-scripts"
+    loading="lazy"
+    style="display:block;width:100%;height:900px;border:1px solid #41334e;border-radius:13px;background:#0c0714">
+  </iframe>
  </div>
 
  <div class="panel">
@@ -2487,8 +1840,7 @@ body.ticker-accent-selected #app .preview .tickerwrap{
    <li><strong>TikTok LIVE Studio (Патч) — рекомендуется.</strong> Даёт наиболее точный подсчёт лайков и автоматически подтягивает уровни дарителей и фан-клубов прямо из студии:
     <ol style="padding-left:20px;margin-top:6px">
      <li>Полностью закройте <strong>TikTok LIVE Studio</strong>.</li>
-     <li>Запустите <strong>TikTok Like Studio от имени администратора</strong> (правой кнопкой по программе → «Запуск от имени администратора»).</li>
-     <li>В программе нажмите <strong>«Патчить TikTok LIVE Studio»</strong> и подтвердите запрос контроля учётных записей (UAC), если он появится.</li>
+     <li>В программе нажмите <strong>«Патчить TikTok LIVE Studio»</strong> и подтвердите запрос прав администратора (UAC).</li>
      <li>Дождитесь сообщения <code>Статус патча: ✓ Применён</code>, после чего можно запускать студию.</li>
      <li>Нажмите <strong>«▶ Запустить сбор»</strong>. Если нужно вернуть оригинальный файл студии, закройте её и нажмите <strong>«Откатить патч»</strong>.</li>
     </ol>
@@ -7307,7 +6659,7 @@ function makeCounterTextOutline(color,width,enabled){
  return shadows.join(',');
 }
 function defaultCounterConfig(){return {value:0,goalEnabled:false,goal:5,description:'Жизней осталось',font:'Inter, sans-serif',fontSize:64,descriptionSize:20,bgColor:'#000000',opacity:85,radius:18,textColor:'#ffffff',numberColor:'#ffffff',descriptionColor:'#ffffff',outlineColor:'#000000',outlineWidth:2,outlineEnabled:true,showDescription:true,enabled:true}}
-function defaultSettings(){return {iconSize:64,textSize:12,textOffset:0,speed:28,spacing:22,fontFamily:'Inter, sans-serif',textOutline:0,textColor:'#ffffff',textOutlineColor:'#000000',captionBgEnabled:false,captionBgColor:'#000000',captionBgOpacity:70,captionBgOutline:false,captionBgOutlineColor:'#ffffff',giftGlow:false,giftGlowColor:'#ffffff',overlayStyle:'ticker',overlayOrientation:'horizontal',cardStyle:'standard',minimalTileOpacity:100,panelColor:'#6d83ff',panelWidth:150,panelHeight:126,rowCount:5,rowDuration:5,gridColumns:5,gridColumnGap:22,gridRowGap:22,gridWobbleSync:false,gridWobbleIntensity:35,imageMode:'off',showCaption:true,showGiftIcon:true,giftPosX:0,giftPosY:0,showGiftPrice:false,giftPriceSize:16,giftPricePosX:0,giftPricePosY:0,giftPriceAlign:'right',actionImageSize:80,actionImagePosX:0,actionImagePosY:0}}
+function defaultSettings(){return {iconSize:64,textSize:12,textOffset:0,speed:28,spacing:22,fontFamily:'Inter, sans-serif',textOutline:0,textColor:'#ffffff',textOutlineColor:'#000000',captionBgEnabled:false,captionBgColor:'#000000',captionBgOpacity:70,captionBgOutline:false,captionBgOutlineColor:'#ffffff',giftGlow:false,giftGlowColor:'#ffffff',overlayStyle:'ticker',overlayOrientation:'horizontal',cardStyle:'standard',panelColor:'#6d83ff',panelWidth:150,panelHeight:126,rowCount:5,rowDuration:5,gridColumns:5,gridColumnGap:22,gridRowGap:22,gridWobbleSync:false,gridWobbleIntensity:35,imageMode:'off',showCaption:true,showGiftIcon:true,giftPosX:0,giftPosY:0,showGiftPrice:false,giftPriceSize:16,giftPricePosX:0,giftPricePosY:0,giftPriceAlign:'right',actionImageSize:80,actionImagePosX:0,actionImagePosY:0}}
 function makeTextOutline(color,enabled){if(!enabled)return 'none';const c=color||'#000000';return `0 -2px 0 ${c},0 2px 0 ${c},-2px 0 0 ${c},2px 0 0 ${c},-1.5px -1.5px 0 ${c},1.5px -1.5px 0 ${c},-1.5px 1.5px 0 ${c},1.5px 1.5px 0 ${c}`;}
 function giftGlowFilter(enabled,color){return enabled?`drop-shadow(0 0 3px ${color||'#ffffff'}) drop-shadow(0 0 7px ${color||'#ffffff'})`:'drop-shadow(0 2px 7px #0008)'}
 function initial(){const settings=defaultSettings();return {activeSet:'default',sets:[{id:'default',name:'Мои игровые действия',actions:[],settings:{...settings}}],settings:{...settings}}}
@@ -7467,7 +6819,7 @@ function authUi(user){
  if(!user)currentLicense={plan:'free',expires_at:null,is_active:false};
  updatePlanUi();
 }
-async function cloudLoadMine(){if(!currentUser)return;const {data,error}=await db.from('gift_sets').select('*').eq('owner_id',currentUser.id).order('updated_at',{ascending:false});if(error){toast('Не удалось загрузить наборы: '+error.message);return}if(!data?.length){toast('В облаке пока нет наборов');return}const previousActiveId=state.activeSet;const previousActive=state.sets?.find(s=>s.id===previousActiveId||s.cloudId===previousActiveId);const preferredCloudId=previousActive?.cloudId||previousActiveId;const sets=data.map(r=>({id:r.id,name:r.title,game:r.game||'',actions:r.config?.actions||[],settings:{...defaultSettings(),...(state.settings||{}),...(r.config?.settings||{})},randomizer:r.config?.randomizer||null,counter:{...defaultCounterConfig(),...(r.config?.counter||{})},giftCatalog:r.config?.giftCatalog||[],cloudId:r.id,publicId:r.public_id,isPublic:r.is_public}));state.sets=sets;const selected=sets.find(s=>s.id===preferredCloudId||s.cloudId===preferredCloudId)||sets[0];state.activeSet=selected.id;activateSetSettings(selected);localStorage.setItem(STORE,JSON.stringify(state));render();toast('Загружено наборов: '+sets.length)}
+async function cloudLoadMine(){if(!currentUser)return;const {data,error}=await db.from('gift_sets').select('*').eq('owner_id',currentUser.id).order('updated_at',{ascending:false});if(error){toast('Не удалось загрузить наборы: '+error.message);return}if(!data?.length){toast('В облаке пока нет наборов');return}const sets=data.map(r=>({id:r.id,name:r.title,game:r.game||'',actions:r.config?.actions||[],settings:{...defaultSettings(),...(state.settings||{}),...(r.config?.settings||{})},randomizer:r.config?.randomizer||null,counter:{...defaultCounterConfig(),...(r.config?.counter||{})},giftCatalog:r.config?.giftCatalog||[],cloudId:r.id,publicId:r.public_id,isPublic:r.is_public}));state.sets=sets;state.activeSet=sets[0].id;activateSetSettings(sets[0]);localStorage.setItem(STORE,JSON.stringify(state));render();toast('Загружено наборов: '+sets.length)}
 async function publishActive(){
  if(!currentUser){toast('Сначала войди в облачный аккаунт');return false}
  const set=active();
@@ -8139,7 +7491,7 @@ function fillTicker(el,items){
     Measure the real caption overflow and add it to the card's flow spacing,
     so one- and two-line captions produce an even visible gap between cards.
     Apply to both duplicated groups to keep the loop seam identical. */
- if(vertical&&['graphic','cyberpunk','tile','tile-minimal','8bit','scrolls'].includes(state.settings.cardStyle)){
+ if(vertical&&['graphic','cyberpunk','tile','8bit','scrolls'].includes(state.settings.cardStyle)){
   el.querySelectorAll('.ticker-group').forEach(group=>{
    const tiles=Array.from(group.querySelectorAll(':scope > .tile'));
    tiles.forEach((tile,index)=>{
@@ -8882,8 +8234,8 @@ $('setList').addEventListener('click',async e=>{
 $('exportBtn').onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.href=u;a.download='gift-actions.json';a.click();URL.revokeObjectURL(u)};
 $('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.sets))throw Error();state=x;persist();render();toast('Наборы импортированы')}catch{alert('Не удалось импортировать файл')}e.target.value=''};
 $('refreshPreview').onclick=()=>{renderTicker();toast('Предпросмотр обновлён')};
-function syncControls(){applyPlanLocks();for(const [id,key,suffix] of [['iconSize','iconSize',' px'],['textSize','textSize',' px'],['textOffset','textOffset',' px'],['speed','speed',' сек'],['spacing','spacing',' px'],['rowCount','rowCount',''],['rowDuration','rowDuration',' сек'],['panelWidth','panelWidth',' px'],['panelHeight','panelHeight',' px'],['gridColumns','gridColumns',''],['gridColumnGap','gridColumnGap',' px'],['gridRowGap','gridRowGap',' px'],['giftPosX','giftPosX',' px'],['giftPosY','giftPosY',' px'],['giftPriceSize','giftPriceSize',' px'],['giftPricePosX','giftPricePosX',' px'],['giftPricePosY','giftPricePosY',' px'],['actionImageSize','actionImageSize',' px'],['actionImagePosX','actionImagePosX',' px'],['actionImagePosY','actionImagePosY',' px']]){if($(id)){$(id).value=state.settings[key]??({textOffset:0,rowCount:5,rowDuration:5,panelWidth:150,panelHeight:126,gridColumns:5,gridColumnGap:22,gridRowGap:22}[key]??0);const label={iconSize:'iconVal',textSize:'textVal',textOffset:'textOffsetVal',speed:'speedVal',spacing:'gapVal',rowCount:'rowCountVal',rowDuration:'rowDurationVal',panelWidth:'panelWidthVal',panelHeight:'panelHeightVal',gridColumns:'gridColumnsVal',gridColumnGap:'gridColumnGapVal',gridRowGap:'gridRowGapVal',giftPosX:'giftPosXVal',giftPosY:'giftPosYVal',giftPriceSize:'giftPriceSizeVal',giftPricePosX:'giftPricePosXVal',giftPricePosY:'giftPricePosYVal',actionImageSize:'actionImageSizeVal',actionImagePosX:'actionImagePosXVal',actionImagePosY:'actionImagePosYVal'}[id];if($(label))$(label).textContent=$(id).value+suffix}}$('fontFamily').value=state.settings.fontFamily||'Inter, sans-serif';$('textOutline').value=String(state.settings.textOutline||0);$('textColor').value=state.settings.textColor||'#ffffff';$('textOutlineColor').value=state.settings.textOutlineColor||'#000000';$('captionBgEnabled').value=state.settings.captionBgEnabled?'1':'0';$('captionBgColor').value=state.settings.captionBgColor||'#000000';$('captionBgOpacity').value=state.settings.captionBgOpacity??70;$('captionBgOpacityVal').textContent=($('captionBgOpacity').value)+'%';$('captionBgOutline').value=state.settings.captionBgOutline?'1':'0';$('captionBgOutlineColor').value=state.settings.captionBgOutlineColor||'#ffffff';$('giftGlow').value=state.settings.giftGlow?'on':'off';$('giftGlowColor').value=state.settings.giftGlowColor||'#ffffff';$('gridWobbleSync').value=state.settings.gridWobbleSync?'on':'off';$('gridWobbleIntensity').value=state.settings.gridWobbleIntensity??35;if($('gridWobbleIntensityVal'))$('gridWobbleIntensityVal').textContent=$('gridWobbleIntensity').value+'%';$('overlayStyle').value=state.settings.overlayStyle||'ticker';if($('overlayOrientation'))$('overlayOrientation').value=state.settings.overlayOrientation||'horizontal';$('cardStyle').value=state.settings.cardStyle||'standard';$('minimalTileOpacity').value=state.settings.minimalTileOpacity??100;$('minimalTileOpacityVal').textContent=($('minimalTileOpacity').value)+'%';$('minimalTileOpacityField').style.display=state.settings.cardStyle==='tile-minimal'?'block':'none';document.documentElement.style.setProperty('--minimal-tile-opacity',(state.settings.minimalTileOpacity??100)+'%');$('panelColor').value=state.settings.panelColor||'#6d83ff';$('imageMode').value=state.settings.imageMode||'off';$('showCaption').value=state.settings.showCaption===false?'off':'on';$('showGiftIcon').value=state.settings.showGiftIcon===false?'off':'on';$('showGiftPrice').value=state.settings.showGiftPrice?'on':'off';$('giftPriceAlign').value=state.settings.giftPriceAlign||'right';$('giftPriceSize').value=state.settings.giftPriceSize??16;$('giftPricePosX').value=state.settings.giftPricePosX??0;$('giftPricePosY').value=state.settings.giftPricePosY??0;$('giftPosX').value=state.settings.giftPosX??0;$('giftPosY').value=state.settings.giftPosY??0;document.body.classList.toggle('rotator-selected',['rotator','rotator-glitch'].includes(state.settings.overlayStyle));document.body.classList.toggle('grid-selected',['grid','grid-wobble'].includes(state.settings.overlayStyle));document.body.classList.toggle('grid-wobble-selected',state.settings.overlayStyle==='grid-wobble');document.body.classList.toggle('ticker-selected',['ticker','ticker-accent'].includes(state.settings.overlayStyle));document.body.classList.toggle('ticker-accent-selected',state.settings.overlayStyle==='ticker-accent');document.body.classList.toggle('vertical-overlay',state.settings.overlayOrientation==='vertical');
-   document.body.classList.toggle('images-enabled',state.settings.imageMode==='on');document.body.classList.toggle('graphic-cards',state.settings.cardStyle==='graphic'||state.settings.cardStyle==='cyberpunk'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='tile-minimal'||state.settings.cardStyle==='8bit'||state.settings.cardStyle==='scrolls');document.body.classList.toggle('panel-cards',state.settings.cardStyle==='graphic'||state.settings.cardStyle==='cyberpunk'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='tile-minimal'||state.settings.cardStyle==='8bit'||state.settings.cardStyle==='scrolls'||state.settings.cardStyle==='neon');document.body.classList.toggle('minimal-tile-selected',state.settings.cardStyle==='tile-minimal');document.documentElement.style.setProperty('--minimal-tile-opacity',(state.settings.minimalTileOpacity??100)+'%')}
+function syncControls(){applyPlanLocks();for(const [id,key,suffix] of [['iconSize','iconSize',' px'],['textSize','textSize',' px'],['textOffset','textOffset',' px'],['speed','speed',' сек'],['spacing','spacing',' px'],['rowCount','rowCount',''],['rowDuration','rowDuration',' сек'],['panelWidth','panelWidth',' px'],['panelHeight','panelHeight',' px'],['gridColumns','gridColumns',''],['gridColumnGap','gridColumnGap',' px'],['gridRowGap','gridRowGap',' px'],['giftPosX','giftPosX',' px'],['giftPosY','giftPosY',' px'],['giftPriceSize','giftPriceSize',' px'],['giftPricePosX','giftPricePosX',' px'],['giftPricePosY','giftPricePosY',' px'],['actionImageSize','actionImageSize',' px'],['actionImagePosX','actionImagePosX',' px'],['actionImagePosY','actionImagePosY',' px']]){if($(id)){$(id).value=state.settings[key]??({textOffset:0,rowCount:5,rowDuration:5,panelWidth:150,panelHeight:126,gridColumns:5,gridColumnGap:22,gridRowGap:22}[key]??0);const label={iconSize:'iconVal',textSize:'textVal',textOffset:'textOffsetVal',speed:'speedVal',spacing:'gapVal',rowCount:'rowCountVal',rowDuration:'rowDurationVal',panelWidth:'panelWidthVal',panelHeight:'panelHeightVal',gridColumns:'gridColumnsVal',gridColumnGap:'gridColumnGapVal',gridRowGap:'gridRowGapVal',giftPosX:'giftPosXVal',giftPosY:'giftPosYVal',giftPriceSize:'giftPriceSizeVal',giftPricePosX:'giftPricePosXVal',giftPricePosY:'giftPricePosYVal',actionImageSize:'actionImageSizeVal',actionImagePosX:'actionImagePosXVal',actionImagePosY:'actionImagePosYVal'}[id];if($(label))$(label).textContent=$(id).value+suffix}}$('fontFamily').value=state.settings.fontFamily||'Inter, sans-serif';$('textOutline').value=String(state.settings.textOutline||0);$('textColor').value=state.settings.textColor||'#ffffff';$('textOutlineColor').value=state.settings.textOutlineColor||'#000000';$('captionBgEnabled').value=state.settings.captionBgEnabled?'1':'0';$('captionBgColor').value=state.settings.captionBgColor||'#000000';$('captionBgOpacity').value=state.settings.captionBgOpacity??70;$('captionBgOpacityVal').textContent=($('captionBgOpacity').value)+'%';$('captionBgOutline').value=state.settings.captionBgOutline?'1':'0';$('captionBgOutlineColor').value=state.settings.captionBgOutlineColor||'#ffffff';$('giftGlow').value=state.settings.giftGlow?'on':'off';$('giftGlowColor').value=state.settings.giftGlowColor||'#ffffff';$('gridWobbleSync').value=state.settings.gridWobbleSync?'on':'off';$('gridWobbleIntensity').value=state.settings.gridWobbleIntensity??35;if($('gridWobbleIntensityVal'))$('gridWobbleIntensityVal').textContent=$('gridWobbleIntensity').value+'%';$('overlayStyle').value=state.settings.overlayStyle||'ticker';if($('overlayOrientation'))$('overlayOrientation').value=state.settings.overlayOrientation||'horizontal';$('cardStyle').value=state.settings.cardStyle||'standard';$('panelColor').value=state.settings.panelColor||'#6d83ff';$('imageMode').value=state.settings.imageMode||'off';$('showCaption').value=state.settings.showCaption===false?'off':'on';$('showGiftIcon').value=state.settings.showGiftIcon===false?'off':'on';$('showGiftPrice').value=state.settings.showGiftPrice?'on':'off';$('giftPriceAlign').value=state.settings.giftPriceAlign||'right';$('giftPriceSize').value=state.settings.giftPriceSize??16;$('giftPricePosX').value=state.settings.giftPricePosX??0;$('giftPricePosY').value=state.settings.giftPricePosY??0;$('giftPosX').value=state.settings.giftPosX??0;$('giftPosY').value=state.settings.giftPosY??0;document.body.classList.toggle('rotator-selected',['rotator','rotator-glitch'].includes(state.settings.overlayStyle));document.body.classList.toggle('grid-selected',['grid','grid-wobble'].includes(state.settings.overlayStyle));document.body.classList.toggle('grid-wobble-selected',state.settings.overlayStyle==='grid-wobble');document.body.classList.toggle('ticker-selected',['ticker','ticker-accent'].includes(state.settings.overlayStyle));document.body.classList.toggle('ticker-accent-selected',state.settings.overlayStyle==='ticker-accent');document.body.classList.toggle('vertical-overlay',state.settings.overlayOrientation==='vertical');
+   document.body.classList.toggle('images-enabled',state.settings.imageMode==='on');document.body.classList.toggle('graphic-cards',state.settings.cardStyle==='graphic'||state.settings.cardStyle==='cyberpunk'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='tile-minimal'||state.settings.cardStyle==='8bit'||state.settings.cardStyle==='scrolls');document.body.classList.toggle('panel-cards',state.settings.cardStyle==='graphic'||state.settings.cardStyle==='cyberpunk'||state.settings.cardStyle==='tile'||state.settings.cardStyle==='tile-minimal'||state.settings.cardStyle==='8bit'||state.settings.cardStyle==='scrolls'||state.settings.cardStyle==='neon')}
 // Lightweight preview updates: visual sliders only touch CSS variables on existing DOM.
 let previewFrame=0, previewNeedsRebuild=false;
 function syncOverlayModeClasses(){
@@ -8909,7 +8261,6 @@ function readPreviewControls(){
  state.settings.overlayStyle=$('overlayStyle').value;
  state.settings.overlayOrientation=$('overlayOrientation')?.value||'horizontal';
  state.settings.cardStyle=$('cardStyle').value;
- state.settings.minimalTileOpacity=+$('minimalTileOpacity').value;
  state.settings.panelColor=$('panelColor').value;
  state.settings.imageMode=$('imageMode').value;
  state.settings.showCaption=$('showCaption').value==='on';
@@ -8928,7 +8279,7 @@ function readPreviewControls(){
  syncOverlayModeClasses();
 }
 function updatePreviewLabels(){
- const pairs=[['iconSize','iconVal',' px'],['textSize','textVal',' px'],['textOffset','textOffsetVal',' px'],['speed','speedVal',' сек'],['spacing','gapVal',' px'],['rowCount','rowCountVal',''],['rowDuration','rowDurationVal',' сек'],['panelWidth','panelWidthVal',' px'],['panelHeight','panelHeightVal',' px'],['gridColumns','gridColumnsVal',''],['gridColumnGap','gridColumnGapVal',' px'],['gridRowGap','gridRowGapVal',' px'],['gridWobbleIntensity','gridWobbleIntensityVal','%'],['giftPosX','giftPosXVal',' px'],['giftPosY','giftPosYVal',' px'],['giftPriceSize','giftPriceSizeVal',' px'],['giftPricePosX','giftPricePosXVal',' px'],['giftPricePosY','giftPricePosYVal',' px'],['actionImageSize','actionImageSizeVal',' px'],['actionImagePosX','actionImagePosXVal',' px'],['actionImagePosY','actionImagePosYVal',' px'],['minimalTileOpacity','minimalTileOpacityVal','%']];
+ const pairs=[['iconSize','iconVal',' px'],['textSize','textVal',' px'],['textOffset','textOffsetVal',' px'],['speed','speedVal',' сек'],['spacing','gapVal',' px'],['rowCount','rowCountVal',''],['rowDuration','rowDurationVal',' сек'],['panelWidth','panelWidthVal',' px'],['panelHeight','panelHeightVal',' px'],['gridColumns','gridColumnsVal',''],['gridColumnGap','gridColumnGapVal',' px'],['gridRowGap','gridRowGapVal',' px'],['gridWobbleIntensity','gridWobbleIntensityVal','%'],['giftPosX','giftPosXVal',' px'],['giftPosY','giftPosYVal',' px'],['giftPriceSize','giftPriceSizeVal',' px'],['giftPricePosX','giftPricePosXVal',' px'],['giftPricePosY','giftPricePosYVal',' px'],['actionImageSize','actionImageSizeVal',' px'],['actionImagePosX','actionImagePosXVal',' px'],['actionImagePosY','actionImagePosYVal',' px']];
  for(const [input,label,suffix] of pairs)if($(label))$(label).textContent=$(input).value+suffix;
 }
 function schedulePreview(rebuild=false){
@@ -8954,8 +8305,7 @@ $('textOutline').onchange=()=>schedulePreview(false);$('giftGlow').onchange=()=>
 $('overlayStyle').onchange=()=>{if(!isPro()&&['rotator','rotator-glitch'].includes($('overlayStyle').value)){$('overlayStyle').value='ticker';toast('Динамический список доступен только в PRO')}schedulePreview(true)};
 $('overlayOrientation').onchange=()=>schedulePreview(true);
 $('gridWobbleSync').onchange=()=>schedulePreview(true);
-$('cardStyle').onchange=()=>{if(!isPro()&&['graphic','cyberpunk','8bit'].includes($('cardStyle').value)){$('cardStyle').value='standard';toast('Жидкое Стекло, Киберпанк и 8-bit доступны только в PRO')}if($('minimalTileOpacityField'))$('minimalTileOpacityField').style.display=$('cardStyle').value==='tile-minimal'?'block':'none';schedulePreview(true)};
-$('minimalTileOpacity').oninput=()=>schedulePreview(false);$('minimalTileOpacity').onchange=()=>schedulePreview(false);
+$('cardStyle').onchange=()=>{if(!isPro()&&['graphic','cyberpunk','8bit'].includes($('cardStyle').value)){$('cardStyle').value='standard';toast('Жидкое Стекло, Киберпанк и 8-bit доступны только в PRO')}schedulePreview(true)};
 $('imageMode').onchange=()=>{if(!isPro()&&$('imageMode').value==='on'){$('imageMode').value='off';toast('Режим «С изображениями» доступен только в PRO')}schedulePreview(true)};
 $('showCaption').onchange=()=>schedulePreview(true);
 $('showGiftIcon').onchange=()=>schedulePreview(true);$('showGiftPrice').onchange=()=>schedulePreview(true);$('giftPriceAlign').onchange=()=>schedulePreview(true);$('giftGlow').onchange=()=>schedulePreview(false);
