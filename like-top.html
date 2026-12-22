@@ -636,6 +636,7 @@
     .tt-badge-pill {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 4px;
       height: 20px;
       padding: 0 6px 0 4px;
@@ -697,8 +698,12 @@
       display: block;
     }
     .tt-badge-num {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      align-self: center;
+      height: 100%;
       line-height: 1;
+      transform: translateY(0.5px);
       font-variant-numeric: tabular-nums;
     }
 
@@ -743,6 +748,16 @@
     .vname-line .badges-row {
       width: auto;
       flex-shrink: 0;
+    }
+
+
+    .card .badges-row {
+      justify-content: center;
+      margin-top: 1px;
+    }
+    .vcard .badges-row {
+      justify-content: flex-start;
+      margin-top: 0;
     }
 
   </style>
@@ -936,10 +951,8 @@
               <div class="rank-num"></div>
             </div>
           </div>
-          <div class="nick-line">
-            <span class="badges-row"></span>
-            <span class="nickname"></span>
-          </div>
+          <div class="nickname"></div>
+          <div class="badges-row"></div>
           <div class="likes-row">
             <span class="heart-icon">${HEART_SVG}</span>
             <span class="count">0</span>
