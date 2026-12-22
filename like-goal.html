@@ -217,9 +217,27 @@
 
     /* ================= BACK FACE: TOP-10 CONTRIBUTION PERCENTAGES ================= */
     .back-inner {
-      padding: 12px 16px;
+      position: relative;
+      padding: 10px 14px;
       justify-content: center;
       gap: 0;
+    }
+    .back-timer {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      z-index: 3;
+      font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--accent-color);
+      background: color-mix(in srgb, var(--accent-color) 16%, rgba(10, 10, 14, 0.85));
+      border: 1px solid color-mix(in srgb, var(--accent-color) 45%, transparent);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
     }
 
     .contrib-list {
@@ -227,7 +245,7 @@
       height: 100%;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 16px;
+      column-gap: 14px;
       align-items: center;
       overflow: hidden;
     }
@@ -235,23 +253,24 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 6px;
+      gap: 7px;
       min-width: 0;
     }
     .contrib-row {
       width: 100%;
       display: flex;
-      align-items: center;
+      align-items: baseline;
       gap: 6px;
       min-width: 0;
+      line-height: 1.15;
     }
     .contrib-rank {
-      width: 16px;
+      width: 22px;
       flex-shrink: 0;
       font-family: "Segoe UI", Inter, system-ui, sans-serif;
-      font-size: 11px;
+      font-size: calc(14px * var(--text-scale));
       font-weight: 900;
-      color: rgba(255, 255, 255, 0.55);
+      color: rgba(255, 255, 255, 0.58);
       text-align: right;
     }
     .contrib-row.top-1 .contrib-rank { color: #facc15; }
@@ -262,7 +281,7 @@
       flex: 0 1 auto;
       min-width: 0;
       font-family: "Segoe UI", Inter, system-ui, sans-serif;
-      font-size: calc(12.5px * var(--text-scale));
+      font-size: calc(16px * var(--text-scale));
       font-weight: 800;
       color: #f8fafc;
       white-space: nowrap;
@@ -273,7 +292,7 @@
     .contrib-pct {
       flex-shrink: 0;
       font-family: "Segoe UI", Inter, system-ui, sans-serif;
-      font-size: calc(12.5px * var(--text-scale));
+      font-size: calc(16px * var(--text-scale));
       font-weight: 900;
       color: var(--accent-color);
       font-variant-numeric: tabular-nums;
@@ -339,6 +358,7 @@
       <div class="goal-face goal-face-back">
         <div class="goal-card">
           <div class="goal-inner back-inner">
+            <div class="back-timer" id="backTimerEl">10с</div>
             <div class="contrib-list" id="contribListEl"></div>
           </div>
         </div>
@@ -363,6 +383,7 @@
     const progressFill = document.getElementById("progressFill");
     const ticksEl = document.getElementById("ticksEl");
     const contribListEl = document.getElementById("contribListEl");
+    const backTimerEl = document.getElementById("backTimerEl");
 
     const FONT_MAP = {
       "Segoe UI": '"Segoe UI", Inter, system-ui, sans-serif',
@@ -391,6 +412,7 @@
     let lastCompletedCount = null;
     let isFlipped = false;
     let flipTimer = 0;
+    let flipCountdownInterval = 0;
     let activeAudio = null;
 
     // Per-cycle user likes snapshot to compute % contribution for the completed goal
@@ -489,6 +511,7 @@
       snapshotCycleBaseline(rowsSnapshot);
 
       clearTimeout(flipTimer);
+      clearInterval(flipCountdownInterval);
 
       isFlipped = true;
       goalCard.classList.remove("completed-flash");
@@ -496,7 +519,15 @@
       goalCard.classList.add("completed-flash");
       goalFlipper.classList.add("is-flipped");
 
+      let secLeft = Math.ceil(FLIP_DURATION_MS / 1000);
+      backTimerEl.textContent = `${secLeft}с`;
+      flipCountdownInterval = setInterval(() => {
+        secLeft = Math.max(0, secLeft - 1);
+        backTimerEl.textContent = `${secLeft}с`;
+      }, 1000);
+
       flipTimer = setTimeout(() => {
+        clearInterval(flipCountdownInterval);
         isFlipped = false;
         goalFlipper.classList.remove("is-flipped");
         goalCard.classList.remove("completed-flash");
