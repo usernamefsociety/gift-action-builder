@@ -215,74 +215,52 @@
       box-shadow: 0 0 5px color-mix(in srgb, var(--accent-color) 70%, transparent);
     }
 
-    /* ================= BACK FACE: CONTRIBUTION PERCENTAGES ================= */
+    /* ================= BACK FACE: TOP-10 CONTRIBUTION PERCENTAGES ================= */
     .back-inner {
-      padding: 12px 18px 12px 18px;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .back-header {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
-      padding-bottom: 6px;
-    }
-    .back-title {
-      font-family: var(--font-family);
-      font-size: calc(14px * var(--text-scale));
-      font-weight: 900;
-      letter-spacing: 1.2px;
-      text-transform: uppercase;
-      color: #ffffff;
-      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.7);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .back-timer {
-      font-family: "Segoe UI", Inter, system-ui, sans-serif;
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--accent-color);
-      background: color-mix(in srgb, var(--accent-color) 16%, rgba(0, 0, 0, 0.5));
-      border: 1px solid color-mix(in srgb, var(--accent-color) 45%, transparent);
-      border-radius: 999px;
-      padding: 2px 8px;
-      flex-shrink: 0;
-      font-variant-numeric: tabular-nums;
+      padding: 12px 16px;
+      justify-content: center;
+      gap: 0;
     }
 
     .contrib-list {
       width: 100%;
-      flex: 1 1 auto;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 16px;
+      align-items: center;
+      overflow: hidden;
+    }
+    .contrib-col {
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 5px;
-      overflow: hidden;
+      gap: 6px;
+      min-width: 0;
     }
     .contrib-row {
       width: 100%;
-      display: grid;
-      grid-template-columns: 18px minmax(0, 1fr) 92px 48px;
+      display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      min-width: 0;
     }
     .contrib-rank {
+      width: 16px;
+      flex-shrink: 0;
       font-family: "Segoe UI", Inter, system-ui, sans-serif;
       font-size: 11px;
       font-weight: 900;
       color: rgba(255, 255, 255, 0.55);
-      text-align: center;
+      text-align: right;
     }
     .contrib-row.top-1 .contrib-rank { color: #facc15; }
     .contrib-row.top-2 .contrib-rank { color: #cbd5e1; }
     .contrib-row.top-3 .contrib-rank { color: #fb923c; }
 
     .contrib-name {
+      flex: 0 1 auto;
+      min-width: 0;
       font-family: "Segoe UI", Inter, system-ui, sans-serif;
       font-size: calc(12.5px * var(--text-scale));
       font-weight: 800;
@@ -292,25 +270,12 @@
       text-overflow: ellipsis;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
     }
-    .contrib-bar-bg {
-      width: 100%;
-      height: 7px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.10);
-      overflow: hidden;
-    }
-    .contrib-bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 70%, #ffffff));
-      box-shadow: 0 0 8px color-mix(in srgb, var(--accent-color) 55%, transparent);
-    }
     .contrib-pct {
+      flex-shrink: 0;
       font-family: "Segoe UI", Inter, system-ui, sans-serif;
       font-size: calc(12.5px * var(--text-scale));
       font-weight: 900;
-      color: #ffffff;
-      text-align: right;
+      color: var(--accent-color);
       font-variant-numeric: tabular-nums;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
     }
@@ -374,10 +339,6 @@
       <div class="goal-face goal-face-back">
         <div class="goal-card">
           <div class="goal-inner back-inner">
-            <div class="back-header">
-              <div class="back-title">ВКЛАД В ЦЕЛЬ</div>
-              <div class="back-timer" id="backTimerEl">10с</div>
-            </div>
             <div class="contrib-list" id="contribListEl"></div>
           </div>
         </div>
@@ -402,7 +363,6 @@
     const progressFill = document.getElementById("progressFill");
     const ticksEl = document.getElementById("ticksEl");
     const contribListEl = document.getElementById("contribListEl");
-    const backTimerEl = document.getElementById("backTimerEl");
 
     const FONT_MAP = {
       "Segoe UI": '"Segoe UI", Inter, system-ui, sans-serif',
@@ -431,7 +391,6 @@
     let lastCompletedCount = null;
     let isFlipped = false;
     let flipTimer = 0;
-    let flipCountdownInterval = 0;
     let activeAudio = null;
 
     // Per-cycle user likes snapshot to compute % contribution for the completed goal
@@ -489,7 +448,7 @@
       if (sumDelta <= 0) return [];
       deltas.sort((a, b) => b.val - a.val);
 
-      return deltas.slice(0, 5).map((item) => ({
+      return deltas.slice(0, 10).map((item) => ({
         name: item.name,
         pct: (item.val / sumDelta) * 100,
       }));
@@ -498,22 +457,29 @@
     function renderBackContributions(items) {
       contribListEl.innerHTML = "";
       if (!items.length) {
-        contribListEl.innerHTML = '<div class="contrib-empty">Цель выполнена!</div>';
+        contribListEl.innerHTML = '<div class="contrib-empty" style="grid-column:1/-1">Цель выполнена!</div>';
         return;
       }
-      items.forEach((item, idx) => {
+      const leftCol = document.createElement("div");
+      leftCol.className = "contrib-col";
+      const rightCol = document.createElement("div");
+      rightCol.className = "contrib-col";
+
+      items.slice(0, 10).forEach((item, idx) => {
         const row = document.createElement("div");
         row.className = "contrib-row" + (idx < 3 ? ` top-${idx + 1}` : "");
         const pctRounded = item.pct >= 10 ? `${Math.round(item.pct)}%` : `${item.pct.toFixed(1)}%`;
-        const barWidth = Math.max(4, Math.min(100, item.pct));
         row.innerHTML = `
-          <span class="contrib-rank">${idx + 1}</span>
+          <span class="contrib-rank">${idx + 1}.</span>
           <span class="contrib-name">${escapeHtml(item.name)}</span>
-          <span class="contrib-bar-bg"><span class="contrib-bar-fill" style="width:${barWidth.toFixed(1)}%"></span></span>
           <span class="contrib-pct">${pctRounded}</span>
         `;
-        contribListEl.appendChild(row);
+        if (idx < 5) leftCol.appendChild(row);
+        else rightCol.appendChild(row);
       });
+
+      contribListEl.appendChild(leftCol);
+      contribListEl.appendChild(rightCol);
     }
 
     function triggerFlipFor10Seconds(rowsSnapshot) {
@@ -523,7 +489,6 @@
       snapshotCycleBaseline(rowsSnapshot);
 
       clearTimeout(flipTimer);
-      clearInterval(flipCountdownInterval);
 
       isFlipped = true;
       goalCard.classList.remove("completed-flash");
@@ -531,15 +496,7 @@
       goalCard.classList.add("completed-flash");
       goalFlipper.classList.add("is-flipped");
 
-      let secLeft = Math.ceil(FLIP_DURATION_MS / 1000);
-      backTimerEl.textContent = `${secLeft}с`;
-      flipCountdownInterval = setInterval(() => {
-        secLeft = Math.max(0, secLeft - 1);
-        backTimerEl.textContent = `${secLeft}с`;
-      }, 1000);
-
       flipTimer = setTimeout(() => {
-        clearInterval(flipCountdownInterval);
         isFlipped = false;
         goalFlipper.classList.remove("is-flipped");
         goalCard.classList.remove("completed-flash");
