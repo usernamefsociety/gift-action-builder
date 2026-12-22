@@ -30,12 +30,42 @@
       display: inline-block;
       transform: scale(var(--scale));
       transform-origin: top left;
+      perspective: 1200px;
+    }
+
+    /* 3D Flip wrapper */
+    .goal-flipper {
+      position: relative;
+      width: 500px;
+      transform-style: preserve-3d;
+      transition: transform 780ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .goal-flipper.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .goal-face {
+      width: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .goal-face-front {
+      position: relative;
+      z-index: 2;
+    }
+    .goal-face-back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg);
+      z-index: 1;
     }
 
     .goal-card {
       position: relative;
       isolation: isolate;
-      width: 500px;
+      width: 100%;
+      height: 100%;
       transform-origin: center center;
       will-change: transform;
       padding: 10px;
@@ -57,10 +87,11 @@
       transition: opacity 200ms ease;
     }
 
-    /* Crisp neon inner frame matching reference */
+    /* Crisp neon inner frame */
     .goal-inner {
       position: relative;
       width: 100%;
+      height: 100%;
       border-radius: max(4px, calc(var(--radius) - 7px));
       border: 2px solid var(--accent-color);
       box-shadow: inset 0 0 18px color-mix(in srgb, var(--accent-color) 12%, transparent);
@@ -184,26 +215,130 @@
       box-shadow: 0 0 5px color-mix(in srgb, var(--accent-color) 70%, transparent);
     }
 
-    /* Celebration pulse when goal is reached before auto-restart */
+    /* ================= BACK FACE: CONTRIBUTION PERCENTAGES ================= */
+    .back-inner {
+      padding: 12px 18px 12px 18px;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .back-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+      padding-bottom: 6px;
+    }
+    .back-title {
+      font-family: var(--font-family);
+      font-size: calc(14px * var(--text-scale));
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.7);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .back-timer {
+      font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--accent-color);
+      background: color-mix(in srgb, var(--accent-color) 16%, rgba(0, 0, 0, 0.5));
+      border: 1px solid color-mix(in srgb, var(--accent-color) 45%, transparent);
+      border-radius: 999px;
+      padding: 2px 8px;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .contrib-list {
+      width: 100%;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      overflow: hidden;
+    }
+    .contrib-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr) 92px 48px;
+      align-items: center;
+      gap: 8px;
+    }
+    .contrib-rank {
+      font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      font-size: 11px;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.55);
+      text-align: center;
+    }
+    .contrib-row.top-1 .contrib-rank { color: #facc15; }
+    .contrib-row.top-2 .contrib-rank { color: #cbd5e1; }
+    .contrib-row.top-3 .contrib-rank { color: #fb923c; }
+
+    .contrib-name {
+      font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      font-size: calc(12.5px * var(--text-scale));
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+    }
+    .contrib-bar-bg {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10);
+      overflow: hidden;
+    }
+    .contrib-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 70%, #ffffff));
+      box-shadow: 0 0 8px color-mix(in srgb, var(--accent-color) 55%, transparent);
+    }
+    .contrib-pct {
+      font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      font-size: calc(12.5px * var(--text-scale));
+      font-weight: 900;
+      color: #ffffff;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+    }
+    .contrib-empty {
+      width: 100%;
+      text-align: center;
+      font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    /* Celebration pulse when goal is reached */
     @keyframes goalCompletePulse {
       0%   { transform: scale(1); filter: brightness(1); }
-      25%  { transform: scale(1.035); filter: brightness(1.3); }
-      50%  { transform: scale(1); filter: brightness(1.1); }
-      75%  { transform: scale(1.025); filter: brightness(1.25); }
+      35%  { transform: scale(1.03); filter: brightness(1.28); }
       100% { transform: scale(1); filter: brightness(1); }
     }
     .goal-card.completed-flash {
-      animation: goalCompletePulse 1.3s ease-in-out;
-    }
-    .goal-card.completed-flash .goal-inner {
-      box-shadow:
-        0 0 24px color-mix(in srgb, var(--accent-color) 65%, transparent),
-        inset 0 0 28px color-mix(in srgb, var(--accent-color) 32%, transparent);
+      animation: goalCompletePulse 700ms ease-in-out;
     }
 
     /* Optional outer black stroke on text */
     body.text-stroke .goal-title,
-    body.text-stroke .goal-subtitle {
+    body.text-stroke .goal-subtitle,
+    body.text-stroke .back-title,
+    body.text-stroke .contrib-name,
+    body.text-stroke .contrib-pct {
       -webkit-text-stroke: 3px #000000;
       paint-order: stroke fill;
       stroke-linejoin: round;
@@ -217,16 +352,34 @@
 </head>
 <body>
   <div class="goal-stage">
-    <div class="goal-card" id="goalCard">
-      <div class="goal-inner">
-        <div class="goal-title" id="titleEl">ТОРБИНКА НА 50 МОНЕТОК</div>
-        <div class="goal-counter" id="counterEl">10000</div>
-        <div class="goal-subtitle" id="subtitleEl">ЛАЙКОВ ОСТАЛОСЬ</div>
-        <div class="progress-wrap" id="progressWrap">
-          <div class="progress-track">
-            <div class="progress-fill" id="progressFill"></div>
+    <div class="goal-flipper" id="goalFlipper">
+      <!-- FRONT FACE: GOAL COUNTER -->
+      <div class="goal-face goal-face-front">
+        <div class="goal-card" id="goalCard">
+          <div class="goal-inner">
+            <div class="goal-title" id="titleEl">ТОРБИНКА НА 50 МОНЕТОК</div>
+            <div class="goal-counter" id="counterEl">10000</div>
+            <div class="goal-subtitle" id="subtitleEl">ЛАЙКОВ ОСТАЛОСЬ</div>
+            <div class="progress-wrap" id="progressWrap">
+              <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+              <div class="progress-ticks" id="ticksEl"></div>
+            </div>
           </div>
-          <div class="progress-ticks" id="ticksEl"></div>
+        </div>
+      </div>
+
+      <!-- BACK FACE: USER CONTRIBUTION % -->
+      <div class="goal-face goal-face-back">
+        <div class="goal-card">
+          <div class="goal-inner back-inner">
+            <div class="back-header">
+              <div class="back-title">ВКЛАД В ЦЕЛЬ</div>
+              <div class="back-timer" id="backTimerEl">10с</div>
+            </div>
+            <div class="contrib-list" id="contribListEl"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -240,12 +393,16 @@
     const LOCAL_WS_URL = `${proto}//${location.host}/ws`;
     const fmt = { format: (n) => String(Math.round(Number(n) || 0)) };
 
+    const goalFlipper = document.getElementById("goalFlipper");
+    const goalCard = document.getElementById("goalCard");
     const titleEl = document.getElementById("titleEl");
     const counterEl = document.getElementById("counterEl");
     const subtitleEl = document.getElementById("subtitleEl");
     const progressWrap = document.getElementById("progressWrap");
     const progressFill = document.getElementById("progressFill");
     const ticksEl = document.getElementById("ticksEl");
+    const contribListEl = document.getElementById("contribListEl");
+    const backTimerEl = document.getElementById("backTimerEl");
 
     const FONT_MAP = {
       "Segoe UI": '"Segoe UI", Inter, system-ui, sans-serif',
@@ -266,16 +423,128 @@
       tickEls.push(t);
     }
 
-    const goalCard = document.getElementById("goalCard");
+    const FLIP_DURATION_MS = 10000;
     let displayedVal = null;
     let rafId = 0;
     let currentTarget = 10000;
     let currentMode = "countdown";
     let lastCompletedCount = null;
-    let celebrating = false;
-    let celebrateTimer = 0;
-    let pendingState = null;
+    let isFlipped = false;
+    let flipTimer = 0;
+    let flipCountdownInterval = 0;
     let activeAudio = null;
+
+    // Per-cycle user likes snapshot to compute % contribution for the completed goal
+    let cycleStartLikes = new Map();
+    let hasCycleSnapshot = false;
+    let latestRows = [];
+
+    function snapshotCycleBaseline(rows) {
+      cycleStartLikes = new Map();
+      if (Array.isArray(rows)) {
+        for (const r of rows) {
+          if (r && r.id != null) {
+            cycleStartLikes.set(String(r.id), Number(r.likes || 0));
+          }
+        }
+      }
+      hasCycleSnapshot = true;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function computeCycleContributions(rows) {
+      if (!Array.isArray(rows) || rows.length === 0) return [];
+      const deltas = [];
+      let sumDelta = 0;
+
+      for (const r of rows) {
+        const id = String(r.id ?? "");
+        const likes = Number(r.likes || 0);
+        const base = cycleStartLikes.get(id) || 0;
+        const delta = Math.max(0, likes - base);
+        if (delta > 0) {
+          deltas.push({ name: r.name || "Зритель", val: delta });
+          sumDelta += delta;
+        }
+      }
+
+      // Fallback if all deltas are 0 (e.g., overlay opened right at completion)
+      if (sumDelta <= 0) {
+        for (const r of rows) {
+          const likes = Number(r.likes || 0);
+          if (likes > 0) {
+            deltas.push({ name: r.name || "Зритель", val: likes });
+            sumDelta += likes;
+          }
+        }
+      }
+
+      if (sumDelta <= 0) return [];
+      deltas.sort((a, b) => b.val - a.val);
+
+      return deltas.slice(0, 5).map((item) => ({
+        name: item.name,
+        pct: (item.val / sumDelta) * 100,
+      }));
+    }
+
+    function renderBackContributions(items) {
+      contribListEl.innerHTML = "";
+      if (!items.length) {
+        contribListEl.innerHTML = '<div class="contrib-empty">Цель выполнена!</div>';
+        return;
+      }
+      items.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "contrib-row" + (idx < 3 ? ` top-${idx + 1}` : "");
+        const pctRounded = item.pct >= 10 ? `${Math.round(item.pct)}%` : `${item.pct.toFixed(1)}%`;
+        const barWidth = Math.max(4, Math.min(100, item.pct));
+        row.innerHTML = `
+          <span class="contrib-rank">${idx + 1}</span>
+          <span class="contrib-name">${escapeHtml(item.name)}</span>
+          <span class="contrib-bar-bg"><span class="contrib-bar-fill" style="width:${barWidth.toFixed(1)}%"></span></span>
+          <span class="contrib-pct">${pctRounded}</span>
+        `;
+        contribListEl.appendChild(row);
+      });
+    }
+
+    function triggerFlipFor10Seconds(rowsSnapshot) {
+      const contribs = computeCycleContributions(rowsSnapshot);
+      renderBackContributions(contribs);
+      // Immediately start tracking baseline for the NEW cycle
+      snapshotCycleBaseline(rowsSnapshot);
+
+      clearTimeout(flipTimer);
+      clearInterval(flipCountdownInterval);
+
+      isFlipped = true;
+      goalCard.classList.remove("completed-flash");
+      void goalCard.offsetWidth;
+      goalCard.classList.add("completed-flash");
+      goalFlipper.classList.add("is-flipped");
+
+      let secLeft = Math.ceil(FLIP_DURATION_MS / 1000);
+      backTimerEl.textContent = `${secLeft}с`;
+      flipCountdownInterval = setInterval(() => {
+        secLeft = Math.max(0, secLeft - 1);
+        backTimerEl.textContent = `${secLeft}с`;
+      }, 1000);
+
+      flipTimer = setTimeout(() => {
+        clearInterval(flipCountdownInterval);
+        isFlipped = false;
+        goalFlipper.classList.remove("is-flipped");
+        goalCard.classList.remove("completed-flash");
+      }, FLIP_DURATION_MS);
+    }
 
     function playGoalSound(s, hasSound, forcePlay = false) {
       if (!s || !hasSound) return;
@@ -368,7 +637,7 @@
       }
     }
 
-    function applyGoalState(state) {
+    function applyGoalState(state, rows) {
       if (!state) return;
       const s = state.goal_style || {};
       const r = document.documentElement.style;
@@ -387,43 +656,27 @@
       progressWrap.classList.toggle("hidden", s.show_progress === false);
 
       const completedCount = Number(state.completed_count || 0);
-      if (lastCompletedCount !== null && completedCount > lastCompletedCount) {
-        lastCompletedCount = completedCount;
-        pendingState = state;
-        celebrating = true;
-        clearTimeout(celebrateTimer);
 
-        currentMode = s.mode === "accumulation" ? "accumulation" : "countdown";
-        currentTarget = Math.max(1, Number(s.target_likes) || 10000);
-        setProgressVisual(100);
-        animateCounter(currentMode === "countdown" ? 0 : currentTarget);
-
-        goalCard.classList.remove("completed-flash");
-        void goalCard.offsetWidth;
-        goalCard.classList.add("completed-flash");
-
-        celebrateTimer = setTimeout(() => {
-          celebrating = false;
-          goalCard.classList.remove("completed-flash");
-          if (pendingState) {
-            const next = pendingState;
-            pendingState = null;
-            applyVisualProgress(next, true);
-          }
-        }, 1500);
-        return;
-      }
-
+      // On first packet or manual reset, initialize baseline
       if (lastCompletedCount === null || completedCount < lastCompletedCount) {
         lastCompletedCount = completedCount;
+        snapshotCycleBaseline(rows);
+      } else if (!hasCycleSnapshot && Array.isArray(rows) && rows.length > 0) {
+        snapshotCycleBaseline(rows);
       }
 
-      if (celebrating) {
-        pendingState = state;
+      // Goal reached! Flip immediately to show % contributions for 10s,
+      // while the front face ALREADY updates with the new cycle's likes in the background.
+      if (completedCount > lastCompletedCount) {
+        lastCompletedCount = completedCount;
+        triggerFlipFor10Seconds(rows);
+        applyVisualProgress(state, true);
         return;
       }
 
-      applyVisualProgress(state, false);
+      // Even while flipped, keep updating the hidden front face with incoming likes
+      // so when it flips back after 10s, the new cycle's progress is already up to date.
+      applyVisualProgress(state, isFlipped);
     }
 
     function handlePayload(data) {
@@ -434,7 +687,12 @@
         }
         return;
       }
-      if (data.goal_state) applyGoalState(data.goal_state);
+      if (Array.isArray(data.rows)) {
+        latestRows = data.rows;
+      }
+      if (data.goal_state) {
+        applyGoalState(data.goal_state, latestRows);
+      }
     }
 
     function connectSupabase(key) {
