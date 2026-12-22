@@ -5,50 +5,122 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>TikTok Like Studio — Top Likes</title>
   <style>
+    :root {
+      --overlay-opacity: 0.90;
+      --overlay-scale: 1;
+      --overlay-radius: 14px;
+      --text-scale: 1;
+      --font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      --nick-color: #38bdf8;
+      --heart-color: #ff3b6b;
+      --gold-color: #d4a238;
+      --silver-color: #9ca3af;
+      --bronze-color: #c87d4b;
+      --other-bg: #141417;
+      --text-stroke-shadow: none;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%; height: 100%; background: transparent;
-      font-family: "Segoe UI", Inter, system-ui, sans-serif;
-      color: #f8fafc; overflow: hidden;
+      font-family: var(--font-family); color: #f8fafc; overflow: hidden;
     }
-    .stage { padding: 14px; display: flex; flex-direction: column; gap: 10px; transform-origin: top left; }
-    .h-top3 { display: grid; grid-template-columns: repeat(3, minmax(170px, 1fr)); gap: 10px; }
-    .h-rest { display: grid; grid-template-columns: repeat(4, minmax(130px, 1fr)); gap: 8px; }
-    .v-list { display: flex; flex-direction: column; gap: 8px; width: 320px; }
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.24); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.16); }
+      70% { transform: scale(1); }
+    }
+    .stage {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transform: scale(var(--overlay-scale));
+      transform-origin: top left;
+    }
+    .h-top3 { display: grid; grid-template-columns: repeat(3, minmax(195px, 1fr)); gap: 12px; }
+    .h-rest { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 10px; }
+    .v-list { display: flex; flex-direction: column; gap: 9px; width: 350px; }
 
     .tile {
-      position: relative; display: flex; align-items: center; gap: 10px;
-      padding: 10px 12px; border-radius: 16px;
-      background: rgba(15, 18, 30, 0.86);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(10px);
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 14px;
+      border-radius: var(--overlay-radius);
+      background: color-mix(in srgb, var(--other-bg) calc(var(--overlay-opacity) * 100%), transparent);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      text-shadow: var(--text-stroke-shadow);
     }
-    .tile.rank-1 { border-color: rgba(250, 204, 21, 0.65); background: linear-gradient(135deg, rgba(250,204,21,0.20), rgba(15,18,30,0.90)); }
-    .tile.rank-2 { border-color: rgba(148, 163, 184, 0.60); background: linear-gradient(135deg, rgba(148,163,184,0.18), rgba(15,18,30,0.90)); }
-    .tile.rank-3 { border-color: rgba(251, 146, 60, 0.60); background: linear-gradient(135deg, rgba(251,146,60,0.18), rgba(15,18,30,0.90)); }
-    .tile.compact { padding: 8px 10px; gap: 8px; border-radius: 13px; }
+    .tile.rank-1 {
+      border-color: color-mix(in srgb, var(--gold-color) 75%, transparent);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--gold-color) 28%, transparent), color-mix(in srgb, var(--other-bg) calc(var(--overlay-opacity) * 100%), transparent));
+    }
+    .tile.rank-2 {
+      border-color: color-mix(in srgb, var(--silver-color) 72%, transparent);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--silver-color) 24%, transparent), color-mix(in srgb, var(--other-bg) calc(var(--overlay-opacity) * 100%), transparent));
+    }
+    .tile.rank-3 {
+      border-color: color-mix(in srgb, var(--bronze-color) 72%, transparent);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--bronze-color) 24%, transparent), color-mix(in srgb, var(--other-bg) calc(var(--overlay-opacity) * 100%), transparent));
+    }
+    .tile.compact { padding: 8px 11px; gap: 9px; }
+
+    .rank-pill {
+      position: absolute; top: -8px; left: 10px;
+      padding: 1px 7px; border-radius: 999px;
+      font-size: calc(10.5px * var(--text-scale)); font-weight: 800;
+      background: #1e293b; color: #f8fafc; border: 1px solid rgba(255,255,255,0.2);
+    }
+    .rank-1 .rank-pill { background: var(--gold-color); color: #111827; border-color: transparent; }
+    .rank-2 .rank-pill { background: var(--silver-color); color: #111827; border-color: transparent; }
+    .rank-3 .rank-pill { background: var(--bronze-color); color: #111827; border-color: transparent; }
+    .hide-rank .rank-pill { display: none; }
+
+    .avatar-wrap { position: relative; flex-shrink: 0; }
+    .crown {
+      position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+      font-size: 16px; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.65));
+      pointer-events: none;
+    }
+    .hide-crown .crown { display: none; }
 
     .avatar {
-      width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
-      border: 2px solid rgba(255,255,255,0.25); background: #1e293b;
+      width: 48px; height: 48px; border-radius: 50%; object-fit: cover;
+      border: 2px solid rgba(255,255,255,0.28); background: #1e293b; display: block;
     }
-    .tile.compact .avatar { width: 34px; height: 34px; }
+    .rank-1 .avatar { border-color: var(--gold-color); }
+    .rank-2 .avatar { border-color: var(--silver-color); }
+    .rank-3 .avatar { border-color: var(--bronze-color); }
+    .tile.compact .avatar { width: 36px; height: 36px; }
 
-    .meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
     .name-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
-    .nick { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tile.compact .nick { font-size: 12.5px; }
-
-    .badge-slot {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 18px; height: 18px; flex-shrink: 0; position: relative;
+    .nick {
+      color: var(--nick-color);
+      font-size: calc(14.5px * var(--text-scale));
+      font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .tile.compact .badge-slot { width: 15px; height: 15px; }
-    .badge-slot img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .badge-slot.frozen img { filter: grayscale(100%) brightness(0.85); opacity: 0.82; }
+    .tile.compact .nick { font-size: calc(12.5px * var(--text-scale)); }
 
-    .likes-row { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 800; color: #e2e8f0; }
-    .heart { color: #ff3366; }
+    .badge-icon {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 19px; height: 19px; flex-shrink: 0;
+    }
+    .tile.compact .badge-icon { width: 16px; height: 16px; }
+    .badge-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .badge-icon.frozen img { filter: grayscale(100%) brightness(0.82); opacity: 0.85; }
+
+    .likes-row {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: calc(14px * var(--text-scale)); font-weight: 800; color: #f8fafc;
+    }
+    .heart { color: var(--heart-color); display: inline-block; }
+    .heart.beat { animation: heartbeat 1.15s infinite; }
   </style>
 </head>
 <body>
@@ -114,32 +186,68 @@
       return `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 21s-7-4.5-9.5-9.2C.8 8.3 3.2 4.5 7 4.5c2 0 3.7 1 5 2.5 1.3-1.5 3-2.5 5-2.5 3.8 0 6.2 3.8 4.5 7.3C19 16.5 12 21 12 21z" fill="${color}" stroke="#0f172a" stroke-width="1.2"/></svg>`;
     }
 
-    function makeBadgeEl(kind, level, frozen = false) {
-      const slot = document.createElement("span");
-      slot.className = "badge-slot" + (frozen ? " frozen" : "");
+    function makeBadge(kind, level, frozen = false) {
       const table = kind === "gifter" ? COHORTS.gifters : (kind === "superfan" ? COHORTS.superfan : (frozen ? COHORTS.fanclub_inactive : COHORTS.fanclub));
       const picked = pickCohort(table, level);
       if (!picked) return null;
       const [, , relPath, color] = picked;
+      const wrap = document.createElement("span");
+      wrap.className = "badge-icon" + (frozen ? " frozen" : "");
       const img = document.createElement("img");
       img.src = `${BADGE_BASE}/${relPath}`;
       img.alt = "";
-      img.onerror = () => {
-        img.remove();
-        slot.innerHTML = fallbackSvg(kind, color);
-      };
-      slot.appendChild(img);
-      return slot;
+      img.onerror = () => { img.remove(); wrap.innerHTML = fallbackSvg(kind, color); };
+      wrap.appendChild(img);
+      return wrap;
     }
 
-    function renderCard(row, idx, compact = false) {
+    function applyStyleVars(style) {
+      const root = document.documentElement;
+      const op = Math.max(0, Math.min(100, Number(style.opacity ?? 90))) / 100;
+      const sc = Math.max(60, Math.min(150, Number(style.scale ?? 100))) / 100;
+      const ts = Math.max(70, Math.min(150, Number(style.text_scale ?? 100))) / 100;
+      const rad = Math.max(0, Math.min(28, Number(style.radius ?? 14)));
+      root.style.setProperty("--overlay-opacity", String(op));
+      root.style.setProperty("--overlay-scale", String(sc));
+      root.style.setProperty("--text-scale", String(ts));
+      root.style.setProperty("--overlay-radius", `${rad}px`);
+      root.style.setProperty("--font-family", `"${style.font_family || "Segoe UI"}", Inter, system-ui, sans-serif`);
+      root.style.setProperty("--nick-color", style.nick_color || "#38bdf8");
+      root.style.setProperty("--heart-color", style.heart_color || "#ff3b6b");
+      root.style.setProperty("--gold-color", style.gold_color || "#d4a238");
+      root.style.setProperty("--silver-color", style.silver_color || "#9ca3af");
+      root.style.setProperty("--bronze-color", style.bronze_color || "#c87d4b");
+      root.style.setProperty("--other-bg", style.other_bg || "#141417");
+      root.style.setProperty(
+        "--text-stroke-shadow",
+        style.text_stroke ? "-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000" : "none"
+      );
+    }
+
+    function renderCard(row, idx, style, compact = false) {
       const card = document.createElement("div");
       card.className = `tile rank-${Math.min(idx + 1, 4)}` + (compact ? " compact" : "");
+      if (style.show_rank === false) card.classList.add("hide-rank");
+      if (style.show_crown === false) card.classList.add("hide-crown");
 
+      const pill = document.createElement("span");
+      pill.className = "rank-pill";
+      pill.textContent = `#${idx + 1}`;
+      card.appendChild(pill);
+
+      const avWrap = document.createElement("div");
+      avWrap.className = "avatar-wrap";
+      if (idx === 0) {
+        const crown = document.createElement("span");
+        crown.className = "crown";
+        crown.textContent = "👑";
+        avWrap.appendChild(crown);
+      }
       const av = document.createElement("img");
       av.className = "avatar";
       av.src = row.avatar || "";
       av.onerror = () => { av.style.visibility = "hidden"; };
+      avWrap.appendChild(av);
 
       const meta = document.createElement("div");
       meta.className = "meta";
@@ -152,58 +260,65 @@
       nick.textContent = row.name || "Зритель";
       nameRow.appendChild(nick);
 
-      const gBadge = makeBadgeEl("gifter", row.gifter_level || 0, false);
-      if (gBadge) nameRow.appendChild(gBadge);
+      if (style.show_gifter_level !== false) {
+        const gBadge = makeBadge("gifter", row.gifter_level || 0, false);
+        if (gBadge) nameRow.appendChild(gBadge);
+      }
 
-      const isFrozen = Boolean(row.fan_frozen || row.fan_inactive);
-      const isSuperfan = Boolean(row.is_superfan || row.superfan_level);
-      const fanLevel = isSuperfan ? (row.superfan_level || row.fan_level || 1) : (row.fan_level || 0);
-      const fBadge = makeBadgeEl(isSuperfan ? "superfan" : "fanclub", fanLevel, isFrozen);
-      if (fBadge) nameRow.appendChild(fBadge);
+      if (style.show_fan_club !== false) {
+        const isFrozen = Boolean(row.fan_frozen || row.fan_inactive);
+        const isSuperfan = Boolean(row.is_superfan || row.superfan_level);
+        const fanLvl = isSuperfan ? (row.superfan_level || row.fan_level || 1) : (row.fan_level || 0);
+        const fBadge = makeBadge(isSuperfan ? "superfan" : "fanclub", fanLvl, isFrozen);
+        if (fBadge) nameRow.appendChild(fBadge);
+      }
+
+      const activeRecently = row.activity && (Date.now() - Number(row.activity)) < 30000;
+      const beatClass = (style.heartbeat_anim !== false && activeRecently) ? " beat" : "";
 
       const likesRow = document.createElement("div");
       likesRow.className = "likes-row";
-      likesRow.innerHTML = `<span class="heart">♥</span><span>${Number(row.likes || 0)}</span>`;
+      likesRow.innerHTML = `<span class="heart${beatClass}">♥</span><span>${Number(row.likes || 0).toLocaleString("ru-RU")}</span>`;
 
       meta.appendChild(nameRow);
       meta.appendChild(likesRow);
-      card.appendChild(av);
+      card.appendChild(avWrap);
       card.appendChild(meta);
       return card;
     }
 
     function renderOverlay(payload) {
+      const style = payload.style || {};
+      applyStyleVars(style);
       const stage = document.getElementById("stage");
       stage.innerHTML = "";
-      const style = payload.style || {};
       const rows = (payload.rows || []).slice(0, 7);
-      const isVertical = style.style_id === "vertical_list";
 
-      if (isVertical) {
+      if (style.style_id === "vertical_list") {
         const list = document.createElement("div");
         list.className = "v-list";
-        rows.forEach((r, i) => list.appendChild(renderCard(r, i, false)));
+        rows.forEach((r, i) => list.appendChild(renderCard(r, i, style, false)));
         stage.appendChild(list);
         return;
       }
 
       const top3 = document.createElement("div");
       top3.className = "h-top3";
-      rows.slice(0, 3).forEach((r, i) => top3.appendChild(renderCard(r, i, false)));
+      rows.slice(0, 3).forEach((r, i) => top3.appendChild(renderCard(r, i, style, false)));
       stage.appendChild(top3);
 
       if (style.show_top47 !== false && rows.length > 3) {
         const rest = document.createElement("div");
         rest.className = "h-rest";
-        rows.slice(3, 7).forEach((r, i) => rest.appendChild(renderCard(r, i + 3, true)));
+        rows.slice(3, 7).forEach((r, i) => rest.appendChild(renderCard(r, i + 3, style, true)));
         stage.appendChild(rest);
       }
     }
 
     const demoPayload = {
-      style: { style_id: "horizontal_tiles", show_top47: true },
+      style: { style_id: "horizontal_tiles", show_top47: true, show_rank: true, show_crown: true, heartbeat_anim: true },
       rows: [
-        { name: "Кира Нокс", likes: 15005, gifter_level: 36, fan_level: 18, is_superfan: true },
+        { name: "Кира Нокс", likes: 15005, activity: Date.now(), gifter_level: 36, fan_level: 18, is_superfan: true },
         { name: "Danil", likes: 10536, gifter_level: 31, fan_level: 12, fan_frozen: true },
         { name: "Sova", likes: 7056, gifter_level: 22, fan_level: 24 },
         { name: "Luna", likes: 4210, gifter_level: 14, fan_level: 5 },
