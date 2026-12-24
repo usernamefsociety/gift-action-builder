@@ -1944,7 +1944,7 @@ const SUPABASE_URL="https://hvqkbolnglbdoikpekzk.supabase.co";
 const SUPABASE_KEY="sb_publishable_M0-FACaE7WkYDawB1FHGpg_IvkDkDhN";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-(function(){
+window.__desktopSsoPromise = (async function(){
   try{
     var p = new URLSearchParams(window.location.search);
     if(p.get("desktop")==="1"){
@@ -1957,8 +1957,19 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
       var at = hp.get("dt_at") || "";
       var rt = hp.get("dt_rt") || "";
       history.replaceState(null, "", window.location.pathname + window.location.search);
-      if(at && rt && typeof db !== "undefined" && db.auth && typeof db.auth.setSession === "function"){
-        db.auth.setSession({access_token: at, refresh_token: rt}).catch(function(){});
+      if(typeof db !== "undefined" && db.auth){
+        var ok = false;
+        if(at && rt && typeof db.auth.setSession === "function"){
+          try{
+            var r1 = await db.auth.setSession({access_token: at, refresh_token: rt});
+            if(r1 && r1.data && r1.data.session) ok = true;
+          }catch(_){}
+        }
+        if(!ok && rt && typeof db.auth.refreshSession === "function"){
+          try{
+            await db.auth.refreshSession({refresh_token: rt});
+          }catch(_){}
+        }
       }
     }
   }catch(_){}
@@ -2358,6 +2369,7 @@ async function handleAuthReturn(session){
  }
 }
 async function initAuth(){
+ if(window.__desktopSsoPromise)try{await window.__desktopSsoPromise;}catch(_){}
  const {data}=await db.auth.getSession();
  authUi(data.session?.user||null);
  await refreshLicense();
