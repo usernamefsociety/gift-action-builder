@@ -91,7 +91,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 38px;margin-top:34px;colo
   .grid{grid-template-columns:1fr}
 }
 
-.language-switcher{display:inline-flex;align-items:center;gap:5px;margin-left:12px;font-size:13px;white-space:nowrap}.language-switcher button{border:0;background:transparent;color:inherit;opacity:.65;font:inherit;font-weight:700;cursor:pointer;padding:5px 3px}.language-switcher button[aria-pressed="true"]{opacity:1;text-decoration:underline;text-underline-offset:4px}.language-switcher span{opacity:.35}
+.language-toggle{white-space:nowrap;min-width:54px;justify-content:center}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
 <body>
@@ -231,16 +231,19 @@ function renderLandingLanguage(lang) {
   document.documentElement.lang = selected;
   document.body.innerHTML = landingBodies[selected];
   document.title = selected === 'uk' ? 'GIFTTRIGGER — Інструменти та оверлеї для TikTok LIVE' : 'GIFTTRIGGER — Инструменты и оверлеи для TikTok LIVE';
-  const header = document.querySelector('header');
-  if (header) {
-    const switcher = document.createElement('div');
-    switcher.className = 'language-switcher';
-    switcher.setAttribute('aria-label', selected === 'uk' ? 'Вибір мови' : 'Выбор языка');
-    switcher.innerHTML = '<button type="button" data-lang="ru" aria-pressed="' + (selected === 'ru') + '">RU</button><span> | </span><button type="button" data-lang="uk" aria-pressed="' + (selected === 'uk') + '">UA</button>';
-    header.appendChild(switcher);
-    switcher.addEventListener('click', e => {
-      const btn = e.target.closest('button[data-lang]');
-      if (btn) { localStorage.setItem('gifttrigger-language', btn.dataset.lang); renderLandingLanguage(btn.dataset.lang); }
+  const functionsLink = document.querySelector('.nav-links a[href="#features"]');
+  if (functionsLink) {
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'btn language-toggle';
+    toggle.textContent = selected === 'ru' ? 'UA' : 'RU';
+    toggle.setAttribute('aria-label', selected === 'ru' ? 'Переключить язык на украинский' : 'Переключити мову на російську');
+    toggle.setAttribute('title', toggle.getAttribute('aria-label'));
+    functionsLink.insertAdjacentElement('afterend', toggle);
+    toggle.addEventListener('click', () => {
+      const nextLanguage = selected === 'ru' ? 'uk' : 'ru';
+      localStorage.setItem('gifttrigger-language', nextLanguage);
+      renderLandingLanguage(nextLanguage);
     });
   }
   const emailEl = document.getElementById('lEmail');
