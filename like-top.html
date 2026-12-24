@@ -399,7 +399,7 @@
   
     /* ================= VERTICAL LIST STYLE ================= */
     :root {
-      --vlist-width: 210px;
+      --vlist-width: 160px;
     }
     body.style-vertical .board {
       width: var(--vlist-width);
@@ -884,7 +884,7 @@
       document.body.classList.toggle("style-vertical", nextStyleId === "vertical_list");
       const badgeCount = (styleCfg.show_gifter_level ? 1 : 0) + (styleCfg.show_fan_club ? 1 : 0);
       const extraVWidth = badgeCount * 66;
-      r.setProperty("--vlist-width", `${210 + extraVWidth}px`);
+      r.setProperty("--vlist-width", `${160 + extraVWidth}px`);
       top47El.classList.toggle("hidden", !styleCfg.show_top47);
       if (prevStyleId !== nextStyleId) {
         for (const item of items.values()) {
