@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Оверлей-монитор (Активатор и действие)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: "Montserrat", "Segoe UI", system-ui, sans-serif;
+      user-select: none;
+    }
+    .stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .alert-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      opacity: 0;
+      transform: scale(0.86) translateY(16px);
+      transition: opacity 320ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .alert-box.visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+    .media-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: scale(var(--media-scale, 1));
+      transform-origin: center center;
+    }
+    .media-wrap img,
+    .media-wrap video {
+      max-width: 82vw;
+      max-height: 72vh;
+      border-radius: 14px;
+      object-fit: contain;
+      filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.55));
+    }
+    .alert-caption {
+      max-width: 86vw;
+      text-align: center;
+      font-size: 32px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.2;
+      padding: 8px 18px;
+      border-radius: 12px;
+      background: rgba(18, 12, 29, 0.72);
+      border: 1.5px solid rgba(168, 85, 247, 0.55);
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .alert-caption:empty {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="alert-box" id="alertBox">
+      <div class="media-wrap" id="mediaWrap"></div>
+      <div class="alert-caption" id="captionEl"></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_KEY = "sb_publishable_M0-FACaE7WkYDawB1FHGpg_IvkDkDhN";
+    const SUPABASE_WS = `wss://hvqkbolnglbdoikpekzk.supabase.co/realtime/v1/websocket?apikey=${SUPABASE_KEY}&vsn=1.0.0`;
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const LOCAL_WS_URL = `${proto}//${location.host}/ws`;
+    const params = new URLSearchParams(location.search);
+    const OVERLAY_KEY = (params.get("k") || "").trim();
+    const isLocalHost = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+
+    const alertBox = document.getElementById("alertBox");
+    const mediaWrap = document.getElementById("mediaWrap");
+    const captionEl = document.getElementById("captionEl");
+
+    const queue = [];
+    let isPlaying = false;
+
+    function sleep(ms) {
+      return new Promise((res) => setTimeout(res, ms));
+    }
+
+    function resolveMediaUrl(alert) {
+      let base = "";
+      if (isLocalHost) {
+        base = alert.media_url || alert.local_media_url || "";
+      } else {
+        base = alert.local_media_url || (alert.media_url ? `http://127.0.0.1:8765${alert.media_url}` : "");
+      }
+      if (!base) return "";
+      const sep = base.includes("?") ? "&" : "?";
+      return `${base}${sep}v=${Date.now()}`;
+    }
+
+    async function playNext() {
+      if (isPlaying || queue.length === 0) return;
+      isPlaying = true;
+      const item = queue.shift();
+      try {
+        await renderAlert(item);
+      } catch (e) {
+        console.error("Monitor alert error:", e);
+      }
+      isPlaying = false;
+      if (queue.length > 0) {
+        setTimeout(playNext, 250);
+      }
+    }
+
+    async function renderAlert(alert) {
+      mediaWrap.innerHTML = "";
+      const scale = Math.max(0.2, Math.min(3, (Number(alert.scale) || 100) / 100));
+      mediaWrap.style.setProperty("--media-scale", String(scale));
+      captionEl.textContent = alert.caption || "";
+
+      const vol = Math.max(0, Math.min(1, (Number(alert.volume ?? 80)) / 100));
+      const durMs = Math.max(1000, Math.round((Number(alert.duration) || 4) * 1000));
+      const url = resolveMediaUrl(alert);
+
+      if (alert.action_type === "image") {
+        if (url) {
+          const img = document.createElement("img");
+          img.src = url;
+          mediaWrap.appendChild(img);
+        }
+        requestAnimationFrame(() => alertBox.classList.add("visible"));
+        await sleep(durMs);
+        alertBox.classList.remove("visible");
+        await sleep(360);
+        mediaWrap.innerHTML = "";
+        return;
+      }
+
+      if (alert.action_type === "video") {
+        if (!url) {
+          if (alert.caption) {
+            requestAnimationFrame(() => alertBox.classList.add("visible"));
+            await sleep(durMs);
+            alertBox.classList.remove("visible");
+            await sleep(360);
+          }
+          return;
+        }
+        await new Promise((resolve) => {
+          const video = document.createElement("video");
+          video.src = url;
+          video.volume = vol;
+          video.autoplay = true;
+          video.playsInline = true;
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            clearTimeout(guard);
+            resolve();
+          };
+          const guard = setTimeout(finish, 180000);
+          video.onended = finish;
+          video.onerror = finish;
+          mediaWrap.appendChild(video);
+          requestAnimationFrame(() => alertBox.classList.add("visible"));
+          video.play().catch(() => {
+            video.muted = true;
+            video.play().catch(finish);
+          });
+        });
+        alertBox.classList.remove("visible");
+        await sleep(360);
+        mediaWrap.innerHTML = "";
+        return;
+      }
+
+      if (alert.action_type === "sound") {
+        if (alert.caption) {
+          requestAnimationFrame(() => alertBox.classList.add("visible"));
+        }
+        if (url) {
+          await new Promise((resolve) => {
+            const audio = new Audio(url);
+            audio.volume = vol;
+            let done = false;
+            const finish = () => {
+              if (done) return;
+              done = true;
+              clearTimeout(guard);
+              resolve();
+            };
+            const guard = setTimeout(finish, Math.max(durMs, 60000));
+            audio.onended = finish;
+            audio.onerror = finish;
+            audio.play().catch(finish);
+          });
+        } else {
+          await sleep(durMs);
+        }
+        if (alert.caption) {
+          alertBox.classList.remove("visible");
+          await sleep(360);
+        }
+        return;
+      }
+    }
+
+    function enqueueAlert(alert) {
+      if (!alert) return;
+      queue.push(alert);
+      playNext();
+    }
+
+    function connectSupabase(key) {
+      const topic = `realtime:like-studio:${key}`;
+      let ws = null;
+      let hb = 0;
+      let ref = 1;
+
+      function open() {
+        ws = new WebSocket(SUPABASE_WS);
+        ws.onopen = () => {
+          ws.send(JSON.stringify({
+            topic,
+            event: "phx_join",
+            payload: { config: { broadcast: { self: false } } },
+            ref: String(ref++),
+          }));
+          clearInterval(hb);
+          hb = setInterval(() => {
+            if (ws && ws.readyState === 1) {
+              ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(ref++) }));
+            }
+          }, 25000);
+        };
+        ws.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg.event === "broadcast" && msg.payload && msg.payload.event === "monitor_alert") {
+              enqueueAlert(msg.payload.payload);
+            }
+          } catch (_) {}
+        };
+        ws.onclose = () => {
+          clearInterval(hb);
+          setTimeout(open, 2000);
+        };
+        ws.onerror = () => ws && ws.close();
+      }
+      open();
+    }
+
+    function connectLocal() {
+      const ws = new WebSocket(LOCAL_WS_URL);
+      ws.onmessage = (ev) => {
+        try {
+          const data = JSON.parse(ev.data);
+          if (data && data.event === "monitor_alert" && data.alert) {
+            enqueueAlert(data.alert);
+          }
+        } catch (_) {}
+      };
+      ws.onclose = () => setTimeout(connectLocal, 2000);
+      ws.onerror = () => ws.close();
+    }
+
+    if (OVERLAY_KEY) {
+      connectSupabase(OVERLAY_KEY);
+    } else {
+      connectLocal();
+    }
+  </script>
+</body>
+</html>
