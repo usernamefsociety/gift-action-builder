@@ -239,7 +239,7 @@ function renderLandingLanguage(lang) {
     toggle.textContent = selected === 'ru' ? 'UA' : 'RU';
     toggle.setAttribute('aria-label', selected === 'ru' ? 'Переключить язык на украинский' : 'Переключити мову на російську');
     toggle.setAttribute('title', toggle.getAttribute('aria-label'));
-    functionsLink.insertAdjacentElement('afterend', toggle);
+    functionsLink.insertAdjacentElement('beforebegin', toggle);
     toggle.addEventListener('click', () => {
       const nextLanguage = selected === 'ru' ? 'uk' : 'ru';
       localStorage.setItem('gifttrigger-language', nextLanguage);
