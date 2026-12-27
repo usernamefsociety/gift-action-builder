@@ -84,14 +84,15 @@
   </div>
 
   <script>
-    const SUPABASE_KEY = "sb_publishable_M0-FACaE7WkYDawB1FHGpg_IvkDkDhN";
-    const SUPABASE_WS = `wss://hvqkbolnglbdoikpekzk.supabase.co/realtime/v1/websocket?apikey=${SUPABASE_KEY}&vsn=1.0.0`;
-    const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    const LOCAL_WS_URL = `${proto}//${location.host}/ws`;
     const params = new URLSearchParams(location.search);
     const OVERLAY_KEY = (params.get("k") || "").trim();
+    const MY_MONITOR = Number(params.get("m") || params.get("monitor") || 1) === 2 ? 2 : 1;
+    const DEFAULT_LOCAL_PORT = Number(params.get("port") || 8765);
+    const SUPABASE_KEY = "sb_publishable_M0-FACaE7WkYDawB1FHGpg_IvkDkDhN";
+    const SUPABASE_RT_WS = `wss://hvqkbolnglbdoikpekzk.supabase.co/realtime/v1/websocket?apikey=${SUPABASE_KEY}&vsn=1.0.0`;
     const isLocalHost = location.hostname === "127.0.0.1" || location.hostname === "localhost";
-
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const WS_URL = `${proto}//${location.host}/ws${MY_MONITOR === 2 ? "?monitor=2" : ""}`;
     const alertBox = document.getElementById("alertBox");
     const mediaWrap = document.getElementById("mediaWrap");
     const captionEl = document.getElementById("captionEl");
@@ -101,18 +102,6 @@
 
     function sleep(ms) {
       return new Promise((res) => setTimeout(res, ms));
-    }
-
-    function resolveMediaUrl(alert) {
-      let base = "";
-      if (isLocalHost) {
-        base = alert.media_url || alert.local_media_url || "";
-      } else {
-        base = alert.local_media_url || (alert.media_url ? `http://127.0.0.1:8765${alert.media_url}` : "");
-      }
-      if (!base) return "";
-      const sep = base.includes("?") ? "&" : "?";
-      return `${base}${sep}v=${Date.now()}`;
     }
 
     async function playNext() {
@@ -138,7 +127,12 @@
 
       const vol = Math.max(0, Math.min(1, (Number(alert.volume ?? 80)) / 100));
       const durMs = Math.max(1000, Math.round((Number(alert.duration) || 4) * 1000));
-      const url = resolveMediaUrl(alert);
+      let rawUrl = String(alert.media_url || "");
+      if (rawUrl && rawUrl.startsWith("/") && !isLocalHost) {
+        const localPort = Number(alert.port || DEFAULT_LOCAL_PORT || 8765);
+        rawUrl = `http://127.0.0.1:${localPort}${rawUrl}`;
+      }
+      const url = rawUrl ? `${rawUrl}${rawUrl.includes("?") ? "&" : "?"}v=${Date.now()}` : "";
 
       if (alert.action_type === "image") {
         if (url) {
@@ -224,58 +218,21 @@
       }
     }
 
-    function enqueueAlert(alert) {
+    function handleIncomingAlert(alert) {
       if (!alert) return;
+      const targetMon = Number(alert.monitor_id || 1) === 2 ? 2 : 1;
+      if (targetMon !== MY_MONITOR) return;
       queue.push(alert);
       playNext();
     }
 
-    function connectSupabase(key) {
-      const topic = `realtime:like-studio:${key}`;
-      let ws = null;
-      let hb = 0;
-      let ref = 1;
-
-      function open() {
-        ws = new WebSocket(SUPABASE_WS);
-        ws.onopen = () => {
-          ws.send(JSON.stringify({
-            topic,
-            event: "phx_join",
-            payload: { config: { broadcast: { self: false } } },
-            ref: String(ref++),
-          }));
-          clearInterval(hb);
-          hb = setInterval(() => {
-            if (ws && ws.readyState === 1) {
-              ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(ref++) }));
-            }
-          }, 25000);
-        };
-        ws.onmessage = (event) => {
-          try {
-            const msg = JSON.parse(event.data);
-            if (msg.event === "broadcast" && msg.payload && msg.payload.event === "monitor_alert") {
-              enqueueAlert(msg.payload.payload);
-            }
-          } catch (_) {}
-        };
-        ws.onclose = () => {
-          clearInterval(hb);
-          setTimeout(open, 2000);
-        };
-        ws.onerror = () => ws && ws.close();
-      }
-      open();
-    }
-
     function connectLocal() {
-      const ws = new WebSocket(LOCAL_WS_URL);
+      const ws = new WebSocket(WS_URL);
       ws.onmessage = (ev) => {
         try {
           const data = JSON.parse(ev.data);
           if (data && data.event === "monitor_alert" && data.alert) {
-            enqueueAlert(data.alert);
+            handleIncomingAlert(data.alert);
           }
         } catch (_) {}
       };
@@ -283,8 +240,55 @@
       ws.onerror = () => ws.close();
     }
 
+    function connectRealtime(key) {
+      let ref = 1;
+      let hbTimer = null;
+      const topic = `realtime:like-studio:${key}`;
+      const ws = new WebSocket(SUPABASE_RT_WS);
+
+      ws.onopen = () => {
+        ws.send(JSON.stringify({
+          topic,
+          event: "phx_join",
+          payload: { config: { broadcast: { self: false } } },
+          ref: String(ref++),
+        }));
+        hbTimer = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({
+              topic: "phoenix",
+              event: "heartbeat",
+              payload: {},
+              ref: String(ref++),
+            }));
+          }
+        }, 25000);
+      };
+
+      ws.onmessage = (ev) => {
+        try {
+          const data = JSON.parse(ev.data);
+          if (
+            data &&
+            data.event === "broadcast" &&
+            data.payload &&
+            data.payload.event === "monitor_alert" &&
+            data.payload.payload
+          ) {
+            handleIncomingAlert(data.payload.payload);
+          }
+        } catch (_) {}
+      };
+
+      ws.onclose = () => {
+        if (hbTimer) clearInterval(hbTimer);
+        setTimeout(() => connectRealtime(key), 2500);
+      };
+      ws.onerror = () => ws.close();
+    }
+
     if (OVERLAY_KEY) {
-      connectSupabase(OVERLAY_KEY);
+      connectRealtime(OVERLAY_KEY);
     } else {
       connectLocal();
     }
