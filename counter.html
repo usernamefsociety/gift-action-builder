@@ -1,199 +1,211 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<title>GIFTTRIGGER — Счётчик</title>
-<style>
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100vw;
-    height: 100vh;
-    background: transparent !important;
-    overflow: hidden;
-  }
-  .counter-root {
-    width: 100vw;
-    height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: transparent;
-    overflow: hidden;
-  }
-  .counter-card {
-    display: flex;
-    flex-direction: row;
-    align-items: baseline;
-    gap: 14px;
-    padding: 14px 28px;
-    white-space: nowrap;
-    box-sizing: border-box;
-    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .counter-card.bump {
-    transform: scale(1.07);
-  }
-</style>
+  <meta charset="utf-8" />
+  <title>GIFTTRIGGER — Счётчик</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Roboto:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      background: transparent;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    #box {
+      display: inline-flex;
+      flex-direction: row-reverse;
+      align-items: baseline;
+      gap: 14px;
+      padding: 14px 28px;
+      background: rgba(0, 0, 0, 0.85);
+      border-radius: 18px;
+      transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+    #box.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #val {
+      display: inline-block;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      transform-origin: center center;
+      will-change: transform, filter;
+    }
+    #desc {
+      font-weight: 500;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    @keyframes counterPopUp {
+      0%   { transform: translateY(0) scale(1); filter: drop-shadow(0 0 0 transparent); }
+      28%  { transform: translateY(-7px) scale(1.26); filter: drop-shadow(0 0 14px rgba(52, 211, 153, 0.85)); }
+      65%  { transform: translateY(2px) scale(0.96); filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.35)); }
+      100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 0 transparent); }
+    }
+    @keyframes counterPopDown {
+      0%   { transform: translateY(0) scale(1); filter: drop-shadow(0 0 0 transparent); }
+      28%  { transform: translateY(6px) scale(0.84); filter: drop-shadow(0 0 14px rgba(248, 113, 113, 0.85)); }
+      65%  { transform: translateY(-2px) scale(1.08); filter: drop-shadow(0 0 6px rgba(248, 113, 113, 0.35)); }
+      100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 0 transparent); }
+    }
+    @keyframes boxPulse {
+      0%   { transform: scale(1); }
+      30%  { transform: scale(1.045); }
+      100% { transform: scale(1); }
+    }
+
+    #val.anim-up {
+      animation: counterPopUp 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #val.anim-down {
+      animation: counterPopDown 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #box.anim-box {
+      animation: boxPulse 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  </style>
 </head>
 <body>
-  <div class="counter-root">
-    <div id="counterCard" class="counter-card">
-      <span id="counterDesc"></span>
-      <span id="counterVal">0</span>
-    </div>
+  <div id="box">
+    <span id="val">0</span>
+    <span id="desc">Жизней осталось</span>
   </div>
-<script>
-const params = new URLSearchParams(location.search);
-const CHANNEL_KEY = (params.get("k") || "").trim();
-const SUPABASE_WS = "wss://hvqkbolnglbdoikpekzk.supabase.co/realtime/v1/websocket?apikey=sb_publishable_M0-FACaE7WkYDawB1FHGpg_IvkDkDhN&vsn=1.0.0";
-const proto = location.protocol === "https:" ? "wss:" : "ws:";
-const LOCAL_WS_URL = `${proto}//${location.host}/ws`;
+  <script>
+    const params = new URLSearchParams(location.search);
+    const parts = location.pathname.split("/").filter(Boolean);
+    const SET_ID = decodeURIComponent(
+      (parts.length >= 2 && parts[0] === "counter" ? parts[1] : "") || params.get("set") || ""
+    );
 
-const card = document.getElementById("counterCard");
-const descEl = document.getElementById("counterDesc");
-const valEl = document.getElementById("counterVal");
-let lastVal = null;
-let bumpTimer = null;
+    const boxEl = document.getElementById("box");
+    const valEl = document.getElementById("val");
+    const descEl = document.getElementById("desc");
+    let lastValue = null;
 
-function makeCounterTextOutline(color, width, enabled) {
-  if (!enabled || !(Number(width) > 0)) return "none";
-  const c = color || "#000000";
-  const w = Number(width);
-  const steps = Math.max(8, Math.ceil(w * 8));
-  const shadows = [];
-  for (let i = 0; i < steps; i++) {
-    const a = (2 * Math.PI * i) / steps;
-    shadows.push(`${(Math.cos(a) * w).toFixed(2)}px ${(Math.sin(a) * w).toFixed(2)}px 0 ${c}`);
-  }
-  return shadows.join(",");
-}
+    function hexToRgba(hex, pct) {
+      let c = String(hex || "#000000").replace("#", "").trim();
+      if (c.length === 3) c = c.split("").map((x) => x + x).join("");
+      if (!/^[0-9a-fA-F]{6}$/.test(c)) c = "000000";
+      const r = parseInt(c.slice(0, 2), 16);
+      const g = parseInt(c.slice(2, 4), 16);
+      const b = parseInt(c.slice(4, 6), 16);
+      const a = Math.max(0, Math.min(1, Number(pct ?? 85) / 100));
+      return `rgba(${r},${g},${b},${a.toFixed(3)})`;
+    }
 
-function applyCounterState(c) {
-  if (!c || typeof c !== "object") return;
-  const hex = (c.bg_color || "#000000").replace("#", "");
-  const r = parseInt(hex.slice(0, 2), 16) || 0;
-  const g = parseInt(hex.slice(2, 4), 16) || 0;
-  const b = parseInt(hex.slice(4, 6), 16) || 0;
-  const opacity = Math.max(0, Math.min(100, Number(c.opacity ?? 85))) / 100;
+    function triggerValueAnim(delta) {
+      valEl.classList.remove("anim-up", "anim-down");
+      boxEl.classList.remove("anim-box");
+      void valEl.offsetWidth;
+      valEl.classList.add(delta > 0 ? "anim-up" : "anim-down");
+      boxEl.classList.add("anim-box");
+    }
 
-  card.style.background = `rgba(${r},${g},${b},${opacity})`;
-  card.style.borderRadius = Math.max(0, Number(c.radius ?? 18)) + "px";
-  card.style.display = c.enabled === false ? "none" : "flex";
+    function applyCounter(cs) {
+      if (!cs) return;
+      boxEl.classList.toggle("hidden", cs.enabled === false);
+      boxEl.style.background = hexToRgba(cs.bg_color || "#000000", cs.opacity ?? 85);
+      boxEl.style.borderRadius = `${Number(cs.radius ?? 18)}px`;
 
-  const outline = makeCounterTextOutline(
-    c.outline_color || "#000000",
-    Number(c.outline_width ?? 2),
-    c.outline_enabled !== false
-  );
-  const font = c.font || "Inter, sans-serif";
+      const val = Number(cs.value ?? 0);
+      const goal = Math.max(1, Number(cs.goal ?? 5));
+      valEl.textContent = cs.goal_enabled ? `${val}/${goal}` : String(val);
+      valEl.style.fontFamily = cs.font || "Inter, sans-serif";
+      valEl.style.fontSize = `${Number(cs.font_size ?? 64)}px`;
+      valEl.style.color = cs.number_color || "#ffffff";
 
-  const cur = Math.trunc(Number(c.value) || 0);
-  const goal = Math.max(1, Math.trunc(Number(c.goal) || 1));
-  const displayStr = c.goal_enabled ? `${cur}/${goal}` : String(cur);
+      if (lastValue !== null && val !== lastValue) {
+        triggerValueAnim(val - lastValue);
+      }
+      lastValue = val;
 
-  if (lastVal !== null && lastVal !== cur) {
-    card.classList.remove("bump");
-    void card.offsetWidth;
-    card.classList.add("bump");
-    clearTimeout(bumpTimer);
-    bumpTimer = setTimeout(() => card.classList.remove("bump"), 150);
-  }
-  lastVal = cur;
+      descEl.textContent = String(cs.description || "");
+      descEl.style.display = cs.show_description === false ? "none" : "inline";
+      descEl.style.fontFamily = cs.font || "Inter, sans-serif";
+      descEl.style.fontSize = `${Number(cs.description_size ?? 20)}px`;
+      descEl.style.color = cs.description_color || "#ffffff";
 
-  valEl.textContent = displayStr;
-  valEl.style.font = `700 ${Math.max(12, Number(c.font_size) || 64)}px ${font}`;
-  valEl.style.color = c.number_color || "#ffffff";
-  valEl.style.webkitTextStroke = "0 transparent";
-  valEl.style.textShadow = outline;
+      if (cs.outline_enabled) {
+        const ow = Number(cs.outline_width ?? 2);
+        const oc = cs.outline_color || "#000000";
+        const st = `${ow * 2}px ${oc}`;
+        valEl.style.webkitTextStroke = st;
+        valEl.style.paintOrder = "stroke fill";
+        descEl.style.webkitTextStroke = st;
+        descEl.style.paintOrder = "stroke fill";
+      } else {
+        valEl.style.webkitTextStroke = "0px transparent";
+        descEl.style.webkitTextStroke = "0px transparent";
+      }
+    }
 
-  const desc = String(c.description ?? "");
-  descEl.textContent = desc;
-  descEl.style.font = `500 ${Math.max(8, Number(c.description_size) || 20)}px ${font}`;
-  descEl.style.color = c.description_color || "#ffffff";
-  descEl.style.webkitTextStroke = "0 transparent";
-  descEl.style.textShadow = outline;
-  descEl.style.display = (c.show_description !== false && desc) ? "inline" : "none";
-}
 
-function handlePayload(data) {
-  if (!data || typeof data !== "object") return;
-  if (data.counter_state) {
-    applyCounterState(data.counter_state);
-  } else if (data.event === "counter_update" && data.counter) {
-    applyCounterState(data.counter);
-  }
-}
+    const SUPA_WS = "wss://hvqkbolnglbdoikpekzk.supabase.co/realtime/v1/websocket?apikey=sb_publishable_M0-FACaE7WkYDawB1FHGpg_IvkDkDhN&vsn=1.0.0";
+    const PUB_KEY = (new URLSearchParams(location.search).get("k") || "").trim();
+    function connectSupabaseBus(onMsg) {
+      if (!PUB_KEY) return;
+      const topic = `realtime:like-studio:${PUB_KEY}`;
+      let ws = null, hb = 0, ref = 1;
+      function open() {
+        ws = new WebSocket(SUPA_WS);
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ topic, event: "phx_join", payload: { config: { broadcast: { self: false } } }, ref: String(ref++) }));
+          setTimeout(() => {
+            if (ws && ws.readyState === 1) {
+              ws.send(JSON.stringify({ topic, event: "broadcast", payload: { type: "broadcast", event: "sync_req", payload: {} }, ref: String(ref++) }));
+            }
+          }, 350);
+          clearInterval(hb);
+          hb = setInterval(() => {
+            if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(ref++) }));
+          }, 25000);
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.event === "broadcast" && msg.payload) {
+              const p = msg.payload.payload || {};
+              if (msg.payload.event === "state") onMsg(p);
+              else if (msg.payload.event === "chat_message") onMsg({ event: "chat_message", ...(p.message ? p : { message: p.message, chat_style: p.chat_style }) });
+              else if (msg.payload.event === "randomizer_spin") onMsg({ event: "randomizer_spin", ...p });
+            }
+          } catch (_) {}
+        };
+        ws.onclose = () => { clearInterval(hb); setTimeout(open, 2000); };
+        ws.onerror = () => ws && ws.close();
+      }
+      open();
+    }
 
-function connectSupabase(key) {
-  const topic = `realtime:like-studio:${key}`;
-  let ws = null;
-  let hb = 0;
-  let ref = 1;
-
-  function open() {
-    ws = new WebSocket(SUPABASE_WS);
-    ws.onopen = () => {
-      ws.send(JSON.stringify({
-        topic,
-        event: "phx_join",
-        payload: { config: { broadcast: { self: false } } },
-        ref: String(ref++),
-      }));
-      setTimeout(() => {
-        if (ws && ws.readyState === 1) {
-          ws.send(JSON.stringify({
-            topic,
-            event: "broadcast",
-            payload: { type: "broadcast", event: "sync_req", payload: {} },
-            ref: String(ref++),
-          }));
-        }
-      }, 350);
-      clearInterval(hb);
-      hb = setInterval(() => {
-        if (ws && ws.readyState === 1) {
-          ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(ref++) }));
-        }
-      }, 25000);
-    };
-    ws.onmessage = (event) => {
-      try {
-        const msg = JSON.parse(event.data);
-        if (msg.event === "broadcast" && msg.payload && msg.payload.event === "state") {
-          handlePayload(msg.payload.payload);
-        }
-      } catch (_) {}
-    };
-    ws.onclose = () => {
-      clearInterval(hb);
-      setTimeout(open, 2000);
-    };
-    ws.onerror = () => { try { ws.close(); } catch (_) {} };
-  }
-  open();
-}
-
-function connectLocal() {
-  const ws = new WebSocket(LOCAL_WS_URL);
-  ws.onmessage = (event) => {
-    try {
-      handlePayload(JSON.parse(event.data));
-    } catch (_) {}
-  };
-  ws.onclose = () => setTimeout(connectLocal, 1200);
-  ws.onerror = () => { try { ws.close(); } catch (_) {} };
-}
-
-if (CHANNEL_KEY) {
-  connectSupabase(CHANNEL_KEY);
-} else {
-  connectLocal();
-}
-</script>
+    function handleCounterPayload(d) {
+      if (!d) return;
+      if (SET_ID && Array.isArray(d.trigger_sets)) {
+        const s = d.trigger_sets.find((x) => String(x.id) === SET_ID);
+        if (s && s.counter_style) { applyCounter(s.counter_style); return; }
+      }
+      if (d.counter_style) applyCounter(d.counter_style);
+    }
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    function connect() {
+      const ws = new WebSocket(`${proto}//${location.host}/ws`);
+      ws.onmessage = (ev) => { try { handleCounterPayload(JSON.parse(ev.data)); } catch (_) {} };
+      ws.onclose = () => setTimeout(connect, 2000);
+      ws.onerror = () => ws.close();
+    }
+    if (PUB_KEY) connectSupabaseBus(handleCounterPayload);
+    else connect();
+  </script>
 </body>
 </html>

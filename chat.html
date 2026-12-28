@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="referrer" content="no-referrer" />
+  <title>GIFTTRIGGER — Оверлей чата</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Montserrat:wght@600;700;800&family=Open+Sans:wght@600;700&family=Oswald:wght@500;600;700&family=Rubik:wght@500;700&family=Russo+One&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      background: transparent;
+      overflow: hidden;
+      user-select: none;
+    }
+    #chatStage {
+      position: fixed;
+      inset: 0;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      overflow: hidden;
+    }
+    /* Сверху вниз: блок прижат к верхней грани и при длинном тексте растягивается вниз */
+    #chatStage.anchor-top {
+      justify-content: flex-start;
+    }
+    /* Снизу вверх: блок прижат к нижней грани и при длинном тексте растягивается вверх */
+    #chatStage.anchor-bottom {
+      justify-content: flex-end;
+    }
+
+    #chatCard {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 16px;
+      max-width: var(--chat-max-w, 640px);
+      background: var(--chat-bg, rgba(0, 0, 0, 0.85));
+      border-radius: var(--chat-radius, 16px);
+      font-family: var(--chat-font, "Segoe UI", sans-serif);
+      font-size: var(--chat-size, 24px);
+      line-height: 1.32;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+      opacity: 0;
+      transform: translate3d(-32px, 0, 0);
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+    #chatCard.is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .chat-header {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ================= COHORT BADGE PILLS (1-to-1 with like-top.html) ================= */
+    .tt-badge-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: calc(var(--chat-size, 24px) * 0.92);
+      padding: 0 7px 0 5px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      font-family: var(--chat-font, "Segoe UI", sans-serif);
+      font-size: calc(var(--chat-size, 24px) * 0.56);
+      font-weight: 800;
+      line-height: 1;
+      color: #ffffff;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      pointer-events: none;
+    }
+    .tt-badge-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: calc(var(--chat-size, 24px) * 0.66);
+      height: calc(var(--chat-size, 24px) * 0.66);
+      flex: 0 0 auto;
+    }
+    .tt-badge-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .tt-badge-pill.is-frozen .tt-badge-icon img {
+      filter: grayscale(100%) brightness(0.84);
+      opacity: 0.85;
+    }
+    .tt-badge-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .tt-badge-num {
+      display: inline-flex;
+      align-items: center;
+      align-self: center;
+      height: 100%;
+      line-height: 1;
+      transform: translateY(0.5px);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chat-nick {
+      font-weight: 800;
+      color: var(--chat-nick, #ffffff);
+      text-shadow: var(--chat-stroke, none);
+    }
+    .chat-text {
+      font-weight: 600;
+      color: var(--chat-text, #ffffff);
+      text-shadow: var(--chat-stroke, none);
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="chatStage" class="anchor-top">
+    <div id="chatCard">
+      <div class="chat-header" id="chatHeader"></div>
+      <div class="chat-text" id="chatText"></div>
+    </div>
+  </div>
+
+  <script>
+    const stageEl = document.getElementById("chatStage");
+    const cardEl = document.getElementById("chatCard");
+    const headerEl = document.getElementById("chatHeader");
+    const textEl = document.getElementById("chatText");
+
+    let hideTimer = null;
+    let lastMessage = null;
+    let curStyle = {
+      font_family: "Segoe UI",
+      font_size: 24,
+      bg_color: "#000000",
+      opacity: 85,
+      radius: 16,
+      max_width: 640,
+      nick_color: "#ffffff",
+      text_color: "#ffffff",
+      show_gifter_level: true,
+      show_fan_club: true,
+      text_stroke: false,
+      display_seconds: 12,
+      direction: "top_to_bottom",
+    };
+
+    const BADGE_BASE = "/TikTok_BADGES";
+    const GIFTER_TIERS = [
+      [1,  "rgba(120,158,231,0.6)",  "gifters/grade_badge_icon_lite_lv1_v1.png",  "#789EE7"],
+      [5,  "rgba(104,148,240,0.6)",  "gifters/grade_badge_icon_lite_lv5_v1.png",  "#6894F0"],
+      [10, "rgba(63,125,246,0.6)",   "gifters/grade_badge_icon_lite_lv10_v1.png", "#3F7DF6"],
+      [15, "rgba(71,126,255,0.7)",   "gifters/grade_badge_icon_lite_lv15_v1.png", "#477EFF"],
+      [20, "rgba(71,90,255,0.7)",    "gifters/grade_badge_icon_lite_lv20_v1.png", "#475AFF"],
+      [25, "rgba(39,47,243,0.7)",    "gifters/grade_badge_icon_lite_lv25_v1.png", "#272FF3"],
+      [30, "rgba(96,56,247,0.7)",    "gifters/grade_badge_icon_lite_lv30_v1.png", "#6038F7"],
+      [35, "rgba(124,52,246,0.7)",   "gifters/grade_badge_icon_lite_lv35_v3.png", "#7C34F6"],
+      [40, "rgba(150,48,232,0.75)",  "gifters/grade_badge_icon_lite_lv40_v2.png", "#9630E8"],
+      [45, "rgba(190,52,214,0.75)",  "gifters/grade_badge_icon_lite_lv45_v1.png", "#BE34D6"],
+      [50, "rgba(214,46,176,0.8)",   "gifters/grade_badge_icon_lite_lv50_v1.png", "#D62EB0"],
+    ];
+    const FAN_COHORTS = [
+      [1, 9,    "fanclub/webcast-va-fans_badge_icon_lv1_v2.png",  "#FF5E3A"],
+      [10, 19,  "fanclub/webcast-va-fans_badge_icon_lv10_v2.png", "#FF5E3A"],
+      [20, 29,  "fanclub/webcast-va-fans_badge_icon_lv20_v2.png", "#FF5E3A"],
+      [30, 39,  "fanclub/webcast-va-fans_badge_icon_lv30_v2.png", "#FF5E3A"],
+      [40, 49,  "fanclub/webcast-va-fans_badge_icon_lv40_v2.png", "#FF5E3A"],
+      [50, 9999,"fanclub/webcast-va-fans_badge_icon_lv50_v2.png", "#FF5E3A"],
+    ];
+    const FAN_FROZEN_COHORTS = [
+      [1, 9,    "fanclub_inactive/webcast-va-fans_badge_icon_lv1_grey_v2.png",  "#9A948C"],
+      [10, 19,  "fanclub_inactive/webcast-va-fans_badge_icon_lv10_grey_v2.png", "#9A948C"],
+      [20, 29,  "fanclub_inactive/webcast-va-fans_badge_icon_lv20_grey_v2.png", "#9A948C"],
+      [30, 39,  "fanclub_inactive/webcast-va-fans_badge_icon_lv30_grey_v2.png", "#9A948C"],
+      [40, 49,  "fanclub_inactive/webcast-va-fans_badge_icon_lv40_grey_v3.png", "#9A948C"],
+      [50, 9999,"fanclub_inactive/webcast-va-fans_badge_icon_lv50_grey_v2.png", "#9A948C"],
+    ];
+    const SUPERFAN_COHORTS = [
+      [1, 9,    "superfan/fans_badge_icon_lv1_v4.png", "#A74A0E"],
+      [10, 19,  "superfan/fans_badge_icon_lv10_v4.png","#A74A0E"],
+      [20, 29,  "superfan/fans_badge_icon_lv20_v4.png","#A74A0E"],
+      [30, 39,  "superfan/fans_badge_icon_lv30_v4.png","#A74A0E"],
+      [40, 49,  "superfan/fans_badge_icon_lv40_v4.png","#A74A0E"],
+      [50, 9999,"superfan/fans_badge_icon_lv50_v4.png","#A74A0E"],
+    ];
+
+    function pickGifterTier(lv) {
+      const n = Number(lv || 0);
+      if (n <= 0) return null;
+      let chosen = GIFTER_TIERS[0];
+      for (const t of GIFTER_TIERS) {
+        if (n >= t[0]) chosen = t;
+      }
+      return chosen;
+    }
+
+    function pickFanCohort(table, lv) {
+      const n = Number(lv || 0);
+      if (n <= 0) return null;
+      for (const row of table) {
+        if (n >= row[0] && n <= row[1]) return row;
+      }
+      return table[table.length - 1];
+    }
+
+    function fallbackBadgeSvg(kind, color) {
+      if (kind === "gifter") {
+        return `<svg viewBox="0 0 24 24"><polygon points="12,2 22,12 12,22 2,12" fill="${color}" stroke="#0f172a" stroke-width="1.5"/></svg>`;
+      }
+      if (kind === "superfan") {
+        return `<svg viewBox="0 0 24 24"><polygon points="12,2 15,9 22,9 16.5,14 18.5,21 12,17 5.5,21 7.5,14 2,9 9,9" fill="${color}" stroke="#0f172a" stroke-width="1.2"/></svg>`;
+      }
+      return `<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9.2C.8 8.3 3.2 4.5 7 4.5c2 0 3.7 1 5 2.5 1.3-1.5 3-2.5 5-2.5 3.8 0 6.2 3.8 4.5 7.3C19 16.5 12 21 12 21z" fill="${color}" stroke="#0f172a" stroke-width="1.2"/></svg>`;
+    }
+
+    function buildBadgePill(bgColor, relPath, fallbackColor, kind, labelText, frozen, extraClass) {
+      const pill = document.createElement("span");
+      pill.className = "tt-badge-pill " + extraClass + (frozen ? " is-frozen" : "");
+      pill.style.background = bgColor;
+
+      const iconWrap = document.createElement("span");
+      iconWrap.className = "tt-badge-icon";
+      const img = document.createElement("img");
+      img.referrerPolicy = "no-referrer";
+      img.src = `${BADGE_BASE}/${relPath}`;
+      img.alt = "";
+      img.onerror = () => {
+        img.remove();
+        iconWrap.innerHTML = fallbackBadgeSvg(kind, fallbackColor);
+      };
+      iconWrap.appendChild(img);
+      pill.appendChild(iconWrap);
+
+      const num = document.createElement("span");
+      num.className = "tt-badge-num";
+      num.textContent = String(labelText);
+      pill.appendChild(num);
+
+      return pill;
+    }
+
+    function hexToRgba(hex, pct) {
+      let c = String(hex || "#000000").replace("#", "").trim();
+      if (c.length === 3) c = c.split("").map((x) => x + x).join("");
+      if (!/^[0-9a-fA-F]{6}$/.test(c)) c = "000000";
+      const r = parseInt(c.slice(0, 2), 16);
+      const g = parseInt(c.slice(2, 4), 16);
+      const b = parseInt(c.slice(4, 6), 16);
+      const a = Math.max(0, Math.min(1, Number(pct ?? 85) / 100));
+      return `rgba(${r},${g},${b},${a.toFixed(3)})`;
+    }
+
+    function applyStyle(st) {
+      if (!st) return;
+      curStyle = { ...curStyle, ...st };
+      const r = document.documentElement.style;
+      r.setProperty("--chat-font", `"${curStyle.font_family || "Segoe UI"}", "Inter", sans-serif`);
+      r.setProperty("--chat-size", `${Number(curStyle.font_size || 24)}px`);
+      r.setProperty("--chat-bg", hexToRgba(curStyle.bg_color || "#000000", curStyle.opacity ?? 85));
+      r.setProperty("--chat-radius", `${Number(curStyle.radius ?? 16)}px`);
+      r.setProperty("--chat-max-w", `${Number(curStyle.max_width || 640)}px`);
+      r.setProperty("--chat-nick", curStyle.nick_color || "#ffffff");
+      r.setProperty("--chat-text", curStyle.text_color || "#ffffff");
+      r.setProperty(
+        "--chat-stroke",
+        curStyle.text_stroke
+          ? "-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 2px 4px rgba(0,0,0,0.8)"
+          : "none"
+      );
+
+      const isBottom = curStyle.direction === "bottom_to_top";
+      stageEl.classList.toggle("anchor-bottom", isBottom);
+      stageEl.classList.toggle("anchor-top", !isBottom);
+
+      headerEl.querySelectorAll(".badge-gifter").forEach((el) => {
+        el.style.display = curStyle.show_gifter_level ? "inline-flex" : "none";
+      });
+      headerEl.querySelectorAll(".badge-fan").forEach((el) => {
+        el.style.display = curStyle.show_fan_club ? "inline-flex" : "none";
+      });
+    }
+
+    function showMessage(msg) {
+      if (!msg || !String(msg.text || "").trim()) return;
+      lastMessage = msg;
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+
+      cardEl.classList.remove("is-visible");
+      void cardEl.offsetWidth;
+
+      headerEl.replaceChildren();
+
+      const gl = Number(msg.gifter_level || 0);
+      if (gl > 0) {
+        const tier = pickGifterTier(gl);
+        if (tier) {
+          const pill = buildBadgePill(tier[1], tier[2], tier[3], "gifter", gl, false, "badge-gifter");
+          pill.style.display = curStyle.show_gifter_level ? "inline-flex" : "none";
+          headerEl.appendChild(pill);
+        }
+      }
+
+      const fl = Number(msg.fan_level || 0);
+      const ft = String(msg.fan_tag || "").trim();
+      const isSuperfan = Boolean(msg.is_superfan || msg.superfan_level);
+      const fanFrozen = Boolean(msg.fan_frozen || msg.fan_inactive);
+      if (fl > 0 || isSuperfan) {
+        const lvl = fl || 1;
+        const label = ft ? `${lvl} ${ft}` : String(lvl);
+        let pill = null;
+        if (fanFrozen) {
+          const fTier = pickFanCohort(FAN_FROZEN_COHORTS, lvl);
+          if (fTier) pill = buildBadgePill("#9A948C", fTier[2], fTier[3], "fan", label, true, "badge-fan");
+        } else if (isSuperfan) {
+          const sTier = pickFanCohort(SUPERFAN_COHORTS, lvl);
+          if (sTier) pill = buildBadgePill("#A74A0E", sTier[2], sTier[3], "superfan", label, false, "badge-fan");
+        } else {
+          const fTier = pickFanCohort(FAN_COHORTS, lvl);
+          if (fTier) pill = buildBadgePill("rgba(255,94,58,0.5)", fTier[2], fTier[3], "fan", label, false, "badge-fan");
+        }
+        if (pill) {
+          pill.style.display = curStyle.show_fan_club ? "inline-flex" : "none";
+          headerEl.appendChild(pill);
+        }
+      }
+
+      const nick = document.createElement("span");
+      nick.className = "chat-nick";
+      nick.textContent = String(msg.nickname || msg.username || "Зритель");
+      headerEl.appendChild(nick);
+
+      textEl.textContent = String(msg.text || "");
+
+      requestAnimationFrame(() => {
+        cardEl.classList.add("is-visible");
+      });
+
+      const ttl = Number(curStyle.display_seconds ?? 12);
+      if (ttl > 0) {
+        hideTimer = setTimeout(() => {
+          cardEl.classList.remove("is-visible");
+          hideTimer = null;
+        }, ttl * 1000);
+      }
+    }
+
+
+    const SUPA_WS = "wss://hvqkbolnglbdoikpekzk.supabase.co/realtime/v1/websocket?apikey=sb_publishable_M0-FACaE7WkYDawB1FHGpg_IvkDkDhN&vsn=1.0.0";
+    const PUB_KEY = (new URLSearchParams(location.search).get("k") || "").trim();
+    function connectSupabaseBus(onMsg) {
+      if (!PUB_KEY) return;
+      const topic = `realtime:like-studio:${PUB_KEY}`;
+      let ws = null, hb = 0, ref = 1;
+      function open() {
+        ws = new WebSocket(SUPA_WS);
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ topic, event: "phx_join", payload: { config: { broadcast: { self: false } } }, ref: String(ref++) }));
+          setTimeout(() => {
+            if (ws && ws.readyState === 1) {
+              ws.send(JSON.stringify({ topic, event: "broadcast", payload: { type: "broadcast", event: "sync_req", payload: {} }, ref: String(ref++) }));
+            }
+          }, 350);
+          clearInterval(hb);
+          hb = setInterval(() => {
+            if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(ref++) }));
+          }, 25000);
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.event === "broadcast" && msg.payload) {
+              const p = msg.payload.payload || {};
+              if (msg.payload.event === "state") onMsg(p);
+              else if (msg.payload.event === "chat_message") onMsg({ event: "chat_message", ...(p.message ? p : { message: p.message, chat_style: p.chat_style }) });
+              else if (msg.payload.event === "randomizer_spin") onMsg({ event: "randomizer_spin", ...p });
+            }
+          } catch (_) {}
+        };
+        ws.onclose = () => { clearInterval(hb); setTimeout(open, 2000); };
+        ws.onerror = () => ws && ws.close();
+      }
+      open();
+    }
+
+    function handleChatPayload(d) {
+      if (!d) return;
+      if (d.chat_style) applyStyle(d.chat_style);
+      if (d.event === "chat_message" && d.message) showMessage(d.message);
+    }
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    function connect() {
+      const ws = new WebSocket(`${proto}//${location.host}/ws`);
+      ws.onmessage = (ev) => { try { handleChatPayload(JSON.parse(ev.data)); } catch (_) {} };
+      ws.onclose = () => setTimeout(connect, 2000);
+      ws.onerror = () => ws.close();
+    }
+    if (PUB_KEY) connectSupabaseBus(handleChatPayload);
+    else connect();
+  </script>
+</body>
+</html>
