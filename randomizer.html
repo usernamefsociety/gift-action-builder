@@ -729,37 +729,56 @@ body.overlay .ticker.rotator-host .rotator-stage .tile.graphic-tile.neon-tile .p
         tile.appendChild(ai);
       }
 
-      if (opts.gift_id) {
-        const gi = document.createElement("img");
-        gi.className = "gift-art";
-        gi.src = `/gift_icon/${encodeURIComponent(opts.gift_id)}?hd=2`;
-        gi.alt = "";
-        gi.onerror = () => {
-          gi.remove();
+      const showGiftIcon = !useImage || (opts.show_gift_icon !== false);
+      if (showGiftIcon) {
+        if (opts.gift_id || opts.gift_icon_url) {
+          const isPublic = Boolean((new URLSearchParams(location.search).get("k") || "").trim());
+          const directUrl = String(opts.gift_icon_url || "").trim();
+          const localUrl = opts.gift_id ? `/gift_icon/${encodeURIComponent(opts.gift_id)}?hd=2` : "";
+          const primarySrc = isPublic ? (directUrl || localUrl) : (localUrl || directUrl);
+          if (primarySrc) {
+            const gi = document.createElement("img");
+            gi.className = "gift-art";
+            gi.referrerPolicy = "no-referrer";
+            gi.src = primarySrc;
+            gi.alt = "";
+            gi.onerror = () => {
+              if (!isPublic && directUrl && gi.src !== directUrl) {
+                gi.src = directUrl;
+                return;
+              }
+              gi.remove();
+              const fb = document.createElement("div");
+              fb.className = "fallback-art";
+              fb.textContent = TRIGGER_EMOJI[opts.trigger_type] || "🎲";
+              tile.appendChild(fb);
+            };
+            tile.appendChild(gi);
+          } else {
+            const fb = document.createElement("div");
+            fb.className = "fallback-art";
+            fb.textContent = TRIGGER_EMOJI[opts.trigger_type] || "🎲";
+            tile.appendChild(fb);
+          }
+        } else if (opts.trigger_type === "follow") {
+          const gi = document.createElement("img");
+          gi.className = "gift-art";
+          gi.src = FOLLOW_TRIGGER_ICON;
+          tile.appendChild(gi);
+        } else if (opts.trigger_type === "total_likes") {
+          const gi = document.createElement("img");
+          gi.className = "gift-art";
+          const rawL = String(opts.likes_target || 1000).slice(0, 8);
+          const fs = rawL.length > 4 ? 7 : rawL.length > 3 ? 8 : rawL.length > 2 ? 10 : 13;
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"><image href="${LIKES_HEART_ICON}" width="600" height="600"/><text x="300" y="300" text-anchor="middle" dominant-baseline="middle" font-family="Arial,sans-serif" font-size="${fs*12}" font-weight="700" fill="#ffffff">${rawL}</text></svg>`;
+          gi.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+          tile.appendChild(gi);
+        } else {
           const fb = document.createElement("div");
           fb.className = "fallback-art";
           fb.textContent = TRIGGER_EMOJI[opts.trigger_type] || "🎲";
           tile.appendChild(fb);
-        };
-        tile.appendChild(gi);
-      } else if (opts.trigger_type === "follow") {
-        const gi = document.createElement("img");
-        gi.className = "gift-art";
-        gi.src = FOLLOW_TRIGGER_ICON;
-        tile.appendChild(gi);
-      } else if (opts.trigger_type === "total_likes") {
-        const gi = document.createElement("img");
-        gi.className = "gift-art";
-        const rawL = String(opts.likes_target || 1000).slice(0, 8);
-        const fs = rawL.length > 4 ? 7 : rawL.length > 3 ? 8 : rawL.length > 2 ? 10 : 13;
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"><image href="${LIKES_HEART_ICON}" width="600" height="600"/><text x="300" y="300" text-anchor="middle" dominant-baseline="middle" font-family="Arial,sans-serif" font-size="${fs*12}" font-weight="700" fill="#ffffff">${rawL}</text></svg>`;
-        gi.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-        tile.appendChild(gi);
-      } else {
-        const fb = document.createElement("div");
-        fb.className = "fallback-art";
-        fb.textContent = TRIGGER_EMOJI[opts.trigger_type] || "🎲";
-        tile.appendChild(fb);
+        }
       }
 
       if (opts.show_gift_price && Number(opts.gift_coins || 0) > 0) {
@@ -780,10 +799,15 @@ body.overlay .ticker.rotator-host .rotator-stage .tile.graphic-tile.neon-tile .p
       waitEl.replaceChildren();
       waitEl.style.setProperty("--randomizer-card-x", `${Number(cfg.card_position_x || 0)}px`);
       waitEl.style.setProperty("--randomizer-card-y", `${Number(cfg.card_position_y || 0)}px`);
+      const isPublicMode = Boolean((new URLSearchParams(location.search).get("k") || "").trim());
+      const cDataUrl = String(cfg.card_image_data || "").trim();
+      const cLocalUrl = cfg.card_image_path ? `/randomizer_card_image/${encodeURIComponent(SET_ID || "default")}?v=${encodeURIComponent(cfg.card_image_path)}` : "";
+      const cImgUrl = isPublicMode ? (cDataUrl || cLocalUrl) : (cLocalUrl || cDataUrl);
       const tile = makeTileEl({
         card_style: cfg.card_style || "graphic",
-        image_mode: Boolean(cfg.card_image_mode),
-        image_url: cfg.card_image_path ? `/randomizer_card_image/${encodeURIComponent(SET_ID || "default")}?v=${encodeURIComponent(cfg.card_image_path)}` : "",
+        image_mode: Boolean(cfg.card_image_mode) && Boolean(cImgUrl),
+        image_url: cImgUrl,
+        show_gift_icon: cfg.card_show_gift_icon !== false,
         panel_color: cfg.card_color || "#6d83ff",
         panel_width: cfg.card_width || 150,
         panel_height: cfg.card_height || 126,
@@ -795,6 +819,7 @@ body.overlay .ticker.rotator-host .rotator-stage .tile.graphic-tile.neon-tile .p
         gift_pos_x: cfg.card_gift_pos_x || 0,
         gift_pos_y: cfg.card_gift_pos_y || 0,
         gift_id: cfg.trigger_gift_id || "",
+        gift_icon_url: cfg.trigger_gift_icon_url || "",
         gift_coins: cfg.trigger_gift_coins || 0,
         show_gift_price: Boolean(cfg.card_show_gift_price),
         gift_price_align: cfg.card_gift_price_align || "right",
@@ -882,12 +907,17 @@ body.overlay .ticker.rotator-host .rotator-stage .tile.graphic-tile.neon-tile .p
         trackEl.style.transform = "translate3d(0, 0, 0)";
         const nodes = [];
 
+        const isPublicMode = Boolean((new URLSearchParams(location.search).get("k") || "").trim());
         for (let i = 0; i < sequence.length; i++) {
           const r = sequence[i];
+          const rDataUrl = String(r.card_image_data || "").trim();
+          const rLocalUrl = r.card_image_path ? `/rule_image/${encodeURIComponent(r.id)}` : "";
+          const rImgUrl = isPublicMode ? (rDataUrl || rLocalUrl) : (rLocalUrl || rDataUrl);
           const t = makeTileEl({
             card_style: st.card_style || "graphic",
-            image_mode: Boolean(st.image_mode) && Boolean(r.card_image_path),
-            image_url: r.card_image_path ? `/rule_image/${encodeURIComponent(r.id)}` : "",
+            image_mode: Boolean(st.image_mode) && Boolean(rImgUrl),
+            image_url: rImgUrl,
+            show_gift_icon: st.show_gift_icon !== false,
             panel_color: r.card_color || st.panel_color || "#6d83ff",
             panel_width: cw,
             panel_height: ch,
@@ -899,6 +929,7 @@ body.overlay .ticker.rotator-host .rotator-stage .tile.graphic-tile.neon-tile .p
             gift_pos_x: st.gift_pos_x || 0,
             gift_pos_y: st.gift_pos_y || 0,
             gift_id: r.gift_id || "",
+            gift_icon_url: r.gift_icon_url || "",
             gift_coins: r.gift_coins || 0,
             trigger_type: r.trigger_type || "",
             likes_target: r.likes_target || 1000,
