@@ -460,7 +460,11 @@
       document.body.classList.add("preview-mode");
     }
     const pathParts = location.pathname.split("/").filter(Boolean);
-    const SET_ID = decodeURIComponent(pathParts[pathParts.length - 1] || "");
+    const _lastPart = pathParts[pathParts.length - 1] || "";
+    const SET_ID = decodeURIComponent(
+      (new URLSearchParams(location.search).get("set") || "").trim() ||
+      (_lastPart.endsWith(".html") ? "" : _lastPart)
+    );
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
     const WS_URL = `${proto}//${location.host}/ws`;
 
@@ -979,18 +983,6 @@
       renderEffective();
     }
 
-    function connect() {
-      const ws = new WebSocket(WS_URL);
-      ws.onmessage = (ev) => {
-        try {
-          handleState(JSON.parse(ev.data));
-        } catch (_) {}
-      };
-      ws.onclose = () => setTimeout(connect, 2000);
-      ws.onerror = () => ws.close();
-    }
-    connect();
-  
     const SUPA_WS = "wss://hvqkbolnglbdoikpekzk.supabase.co/realtime/v1/websocket?apikey=sb_publishable_M0-FACaE7WkYDawB1FHGpg_IvkDkDhN&vsn=1.0.0";
     const PUB_KEY = (new URLSearchParams(location.search).get("k") || "").trim();
     function connectSupabaseBus(onMsg) {
@@ -1017,8 +1009,6 @@
             if (msg.event === "broadcast" && msg.payload) {
               const p = msg.payload.payload || {};
               if (msg.payload.event === "state") onMsg(p);
-              else if (msg.payload.event === "chat_message") onMsg({ event: "chat_message", ...(p.message ? p : { message: p.message, chat_style: p.chat_style }) });
-              else if (msg.payload.event === "randomizer_spin") onMsg({ event: "randomizer_spin", ...p });
             }
           } catch (_) {}
         };
@@ -1028,16 +1018,22 @@
       open();
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
-      if (!PUB_KEY) return;
-      const setId = new URLSearchParams(location.search).get("set") || "";
-      connectSupabaseBus((d) => {
-        if (setId && Array.isArray(d.trigger_sets)) {
-          const s = d.trigger_sets.find((x) => String(x.id) === setId);
-          if (s && typeof window.renderSetOverlay === "function") window.renderSetOverlay(s);
-        }
-      });
-    });
+    function connect() {
+      const ws = new WebSocket(WS_URL);
+      ws.onmessage = (ev) => {
+        try {
+          handleState(JSON.parse(ev.data));
+        } catch (_) {}
+      };
+      ws.onclose = () => setTimeout(connect, 2000);
+      ws.onerror = () => ws.close();
+    }
+
+    if (PUB_KEY) {
+      connectSupabaseBus(handleState);
+    } else {
+      connect();
+    }
 </script>
 </body>
 </html>
