@@ -668,7 +668,7 @@
     function createTile(rule, st, idx) {
       const cstyle = st.card_style || "graphic";
       const isGraphic = cstyle !== "standard";
-      const useImageMode = Boolean(st.image_mode) && Boolean(rule.card_image_path);
+      const useImageMode = Boolean(st.image_mode) && Boolean(rule.card_image_path || rule.card_image_data);
       const showGiftIcon = !useImageMode || (st.show_gift_icon !== false);
 
       const tile = document.createElement("div");
@@ -704,11 +704,24 @@
 
       // Optional uploaded action artwork (Image Mode)
       if (useImageMode) {
-        const aImg = document.createElement("img");
-        aImg.className = "action-art";
-        aImg.src = `/rule_image/${encodeURIComponent(rule.id)}?v=${Date.now()}`;
-        aImg.alt = "";
-        tile.appendChild(aImg);
+        const isPublic = Boolean((new URLSearchParams(location.search).get("k") || "").trim());
+        const dataSrc = String(rule.card_image_data || "").trim();
+        const localSrc = `/rule_image/${encodeURIComponent(rule.id)}?v=${Date.now()}`;
+        const primaryImgSrc = isPublic ? (dataSrc || localSrc) : (localSrc || dataSrc);
+        if (primaryImgSrc) {
+          const aImg = document.createElement("img");
+          aImg.className = "action-art";
+          aImg.src = primaryImgSrc;
+          aImg.alt = "";
+          aImg.onerror = () => {
+            if (!isPublic && dataSrc && aImg.src !== dataSrc) {
+              aImg.src = dataSrc;
+              return;
+            }
+            aImg.remove();
+          };
+          tile.appendChild(aImg);
+        }
       }
 
       // Gift / Trigger icon
