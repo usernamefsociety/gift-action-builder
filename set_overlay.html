@@ -713,19 +713,35 @@
 
       // Gift / Trigger icon
       if (showGiftIcon) {
-        if (rule.gift_id) {
-          const img = document.createElement("img");
-          img.className = "gift-art";
-          img.src = `/gift_icon/${encodeURIComponent(rule.gift_id)}?hd=2`;
-          img.alt = rule.name || "";
-          img.onerror = () => {
-            img.remove();
+        if (rule.gift_id || rule.gift_icon_url) {
+          const isPublic = Boolean((new URLSearchParams(location.search).get("k") || "").trim());
+          const directUrl = String(rule.gift_icon_url || "").trim();
+          const localUrl = rule.gift_id ? `/gift_icon/${encodeURIComponent(rule.gift_id)}?hd=2` : "";
+          const primarySrc = isPublic ? (directUrl || localUrl) : (localUrl || directUrl);
+          if (primarySrc) {
+            const img = document.createElement("img");
+            img.className = "gift-art";
+            img.referrerPolicy = "no-referrer";
+            img.src = primarySrc;
+            img.alt = rule.name || "";
+            img.onerror = () => {
+              if (!isPublic && directUrl && img.src !== directUrl) {
+                img.src = directUrl;
+                return;
+              }
+              img.remove();
+              const fb = document.createElement("div");
+              fb.className = "fallback-art";
+              fb.textContent = TRIGGER_EMOJI[rule.trigger_type] || "🎁";
+              tile.appendChild(fb);
+            };
+            tile.appendChild(img);
+          } else {
             const fb = document.createElement("div");
             fb.className = "fallback-art";
             fb.textContent = TRIGGER_EMOJI[rule.trigger_type] || "🎁";
             tile.appendChild(fb);
-          };
-          tile.appendChild(img);
+          }
         } else if (rule.trigger_type === "follow") {
           const img = document.createElement("img");
           img.className = "gift-art";
