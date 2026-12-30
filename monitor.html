@@ -115,23 +115,26 @@
       0%   { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
     }
+    /* Gifter: Dynamic tier tones (matches like-top.html GIFTER_TIERS) */
     .anim-card.theme-gifter::before {
-      background: conic-gradient(from 0deg, #f59e0b, #fef08a, #d97706, #fbbf24, #f59e0b);
+      background: conic-gradient(from 0deg, var(--g-c1, #477EFF), var(--g-c2, #93c5fd), var(--g-c3, #1d4ed8), var(--g-c2, #93c5fd), var(--g-c1, #477EFF));
     }
     .anim-card.theme-gifter::after {
-      background: radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.28), rgba(20, 14, 6, 0.95) 68%);
+      background: radial-gradient(circle at 50% 0%, var(--g-bg-top, rgba(71, 126, 255, 0.36)), var(--g-bg-base, rgba(8, 14, 32, 0.96)) 68%);
     }
+    /* Fanclub: Light-orange tones */
     .anim-card.theme-fanclub::before {
-      background: conic-gradient(from 0deg, #ec4899, #f472b6, #a855f7, #fb7185, #ec4899);
+      background: conic-gradient(from 0deg, #fdba74, #ffedd5, #fb923c, #fed7aa, #fdba74);
     }
     .anim-card.theme-fanclub::after {
-      background: radial-gradient(circle at 50% 0%, rgba(236, 72, 153, 0.30), rgba(24, 10, 26, 0.95) 68%);
+      background: radial-gradient(circle at 50% 0%, rgba(251, 146, 60, 0.32), rgba(34, 20, 10, 0.95) 68%);
     }
+    /* Superfan: Orange & Gold tones */
     .anim-card.theme-superfan::before {
-      background: conic-gradient(from 0deg, #a855f7, #38bdf8, #facc15, #ec4899, #a855f7);
+      background: conic-gradient(from 0deg, #f97316, #facc15, #fde047, #ea580c, #f59e0b, #f97316);
     }
     .anim-card.theme-superfan::after {
-      background: radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.34), rgba(14, 10, 28, 0.95) 68%);
+      background: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.36), rgba(30, 16, 5, 0.96) 68%);
     }
     .anim-shimmer {
       position: absolute;
@@ -167,31 +170,41 @@
       100% { transform: translateY(-210px) scale(1.2); opacity: 0; }
     }
     .anim-emblem {
-      width: 78px;
-      height: 78px;
+      width: 92px;
+      height: 92px;
       border-radius: 50%;
+      padding: 3px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 40px;
+      font-size: 42px;
+      overflow: hidden;
       box-shadow: 0 0 28px rgba(255, 255, 255, 0.28);
-      animation: animPulse 1.6s ease-in-out infinite;
+      animation: animPulse 1.8s ease-in-out infinite;
+    }
+    .anim-emblem img.anim-avatar {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      background: #12121a;
     }
     @keyframes animPulse {
       0%, 100% { transform: scale(1); }
-      50%      { transform: scale(1.09); }
+      50%      { transform: scale(1.06); }
     }
     .theme-gifter .anim-emblem {
-      background: linear-gradient(135deg, #fbbf24, #b45309);
-      box-shadow: 0 0 32px rgba(251, 191, 36, 0.65);
+      background: linear-gradient(135deg, var(--g-c2, #93c5fd), var(--g-c1, #477EFF), var(--g-c3, #1d4ed8));
+      box-shadow: 0 0 34px var(--g-glow, rgba(71, 126, 255, 0.75));
     }
     .theme-fanclub .anim-emblem {
-      background: linear-gradient(135deg, #f472b6, #9333ea);
-      box-shadow: 0 0 32px rgba(236, 72, 153, 0.65);
+      background: linear-gradient(135deg, #ffedd5, #fb923c);
+      box-shadow: 0 0 34px rgba(251, 146, 60, 0.65);
     }
     .theme-superfan .anim-emblem {
-      background: linear-gradient(135deg, #c084fc, #38bdf8, #facc15);
-      box-shadow: 0 0 36px rgba(168, 85, 247, 0.75);
+      background: linear-gradient(135deg, #fde047, #f97316, #b45309);
+      box-shadow: 0 0 38px rgba(245, 158, 11, 0.8);
     }
     .anim-tag {
       font-size: 13px;
@@ -201,10 +214,10 @@
       padding: 4px 14px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.1);
-      color: #fde68a;
+      color: var(--g-tag, #bfdbfe);
     }
-    .theme-fanclub .anim-tag { color: #fbcfe8; }
-    .theme-superfan .anim-tag { color: #e9d5ff; }
+    .theme-fanclub .anim-tag { color: #ffedd5; }
+    .theme-superfan .anim-tag { color: #fef08a; }
     .anim-user {
       font-size: 38px;
       font-weight: 900;
@@ -221,14 +234,14 @@
     }
     .theme-superfan .anim-sub {
       font-size: 26px;
-      background: linear-gradient(90deg, #fde047, #f472b6, #38bdf8);
+      background: linear-gradient(90deg, #fef08a, #fb923c, #facc15);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 2px 10px rgba(168, 85, 247, 0.6));
+      filter: drop-shadow(0 2px 12px rgba(245, 158, 11, 0.65));
     }
     .anim-lvl-pill {
       margin-top: 4px;
-      padding: 8px 24px;
+      padding: 8px 26px;
       border-radius: 999px;
       font-size: 26px;
       font-weight: 900;
@@ -242,11 +255,13 @@
       100% { opacity: 1; transform: scale(1); }
     }
     .theme-gifter .anim-lvl-pill {
-      background: linear-gradient(90deg, #d97706, #f59e0b, #fbbf24);
-      color: #1c1004;
+      background: linear-gradient(90deg, var(--g-c3, #1d4ed8), var(--g-c1, #477EFF), var(--g-c2, #93c5fd));
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
     }
     .theme-fanclub .anim-lvl-pill {
-      background: linear-gradient(90deg, #db2777, #ec4899, #a855f7);
+      background: linear-gradient(90deg, #fb923c, #fdba74, #fed7aa);
+      color: #2b1305;
     }
   </style>
 </head>
@@ -261,13 +276,17 @@
   <script>
     const params = new URLSearchParams(location.search);
     const OVERLAY_KEY = (params.get("k") || "").trim();
-    const MY_MONITOR = Number(params.get("m") || params.get("monitor") || 1) === 2 ? 2 : 1;
+    const _mParam = Number(params.get("m") || params.get("monitor") || 0);
+    const _pathM = (location.pathname.toLowerCase().match(/monitor([1-4])/) || [])[1];
+    const MY_MONITOR = (_mParam >= 1 && _mParam <= 4) ? _mParam : (_pathM ? Number(_pathM) : 1);
     const DEFAULT_LOCAL_PORT = Number(params.get("port") || 8765);
     const SUPABASE_KEY = "sb_publishable_M0-FACaE7WkYDawB1FHGpg_IvkDkDhN";
     const SUPABASE_RT_WS = `wss://hvqkbolnglbdoikpekzk.supabase.co/realtime/v1/websocket?apikey=${SUPABASE_KEY}&vsn=1.0.0`;
-    const isLocalHost = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+    const isFileProto = location.protocol === "file:";
+    const isLocalHost = isFileProto || location.hostname === "127.0.0.1" || location.hostname === "localhost";
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    const WS_URL = `${proto}//${location.host}/ws${MY_MONITOR === 2 ? "?monitor=2" : ""}`;
+    const wsHost = isFileProto ? `127.0.0.1:${DEFAULT_LOCAL_PORT}` : location.host;
+    const WS_URL = `${proto}//${wsHost}/ws${MY_MONITOR > 1 ? `?monitor=${MY_MONITOR}` : ""}`;
     const alertBox = document.getElementById("alertBox");
     const mediaWrap = document.getElementById("mediaWrap");
     const captionEl = document.getElementById("captionEl");
@@ -320,31 +339,61 @@
           ? String(alert.level).trim()
           : "";
 
+        const avatarUrl = String(alert.avatar || "").trim();
         let theme = "theme-superfan";
         let icon = "⭐";
-        let tag = "СУПЕРФАНАТ";
+        let tag = "";
         let subText = alert.caption || "стає суперфанатом";
         let pillText = "";
-        let particleColors = ["#c084fc", "#38bdf8", "#facc15", "#f472b6"];
+        let particleColors = ["#f97316", "#facc15", "#fde047", "#fb923c"];
 
+        let gifterTierStyle = null;
         if (alert.action_type === "anim_gifter_level") {
           theme = "theme-gifter";
           icon = "👑";
           tag = "РІВЕНЬ ДАРУВАЛЬНИКА";
-          subText = alert.caption || "новий рівень дарувальника!";
+          subText = alert.caption || "";
           pillText = lvl ? `LVL ${lvl}` : "LEVEL UP!";
-          particleColors = ["#fbbf24", "#fef08a", "#f59e0b", "#ffffff"];
+
+          const GIFTER_ANIM_TIERS = [
+            { min: 1,  c1: "#789EE7", c2: "#B8D0FA", c3: "#486DB8", glow: "rgba(120,158,231,0.75)", bgTop: "rgba(120,158,231,0.34)", bgBase: "rgba(10,16,30,0.96)", tag: "#DBEAFE" },
+            { min: 5,  c1: "#6894F0", c2: "#A9C6FB", c3: "#3962BC", glow: "rgba(104,148,240,0.75)", bgTop: "rgba(104,148,240,0.35)", bgBase: "rgba(9,15,32,0.96)",  tag: "#DBEAFE" },
+            { min: 10, c1: "#3F7DF6", c2: "#8CB5FF", c3: "#1E52BE", glow: "rgba(63,125,246,0.78)",  bgTop: "rgba(63,125,246,0.36)",  bgBase: "rgba(8,14,34,0.96)",  tag: "#BFDBFE" },
+            { min: 15, c1: "#477EFF", c2: "#93B8FF", c3: "#1D4ED8", glow: "rgba(71,126,255,0.80)",  bgTop: "rgba(71,126,255,0.38)",  bgBase: "rgba(8,14,36,0.96)",  tag: "#BFDBFE" },
+            { min: 20, c1: "#475AFF", c2: "#95A2FF", c3: "#2231B8", glow: "rgba(71,90,255,0.80)",   bgTop: "rgba(71,90,255,0.38)",   bgBase: "rgba(10,12,38,0.96)", tag: "#C7D2FE" },
+            { min: 25, c1: "#272FF3", c2: "#7E84FF", c3: "#1519A8", glow: "rgba(39,47,243,0.82)",   bgTop: "rgba(39,47,243,0.40)",   bgBase: "rgba(9,10,38,0.96)",  tag: "#C7D2FE" },
+            { min: 30, c1: "#6038F7", c2: "#A58BFF", c3: "#3B1BB8", glow: "rgba(96,56,247,0.82)",   bgTop: "rgba(96,56,247,0.40)",   bgBase: "rgba(15,10,38,0.96)", tag: "#DDD6FE" },
+            { min: 35, c1: "#7C34F6", c2: "#BA8EFF", c3: "#5118B8", glow: "rgba(124,52,246,0.82)",  bgTop: "rgba(124,52,246,0.40)",  bgBase: "rgba(18,10,38,0.96)", tag: "#E9D5FF" },
+            { min: 40, c1: "#9630E8", c2: "#CE8AFF", c3: "#6517AB", glow: "rgba(150,48,232,0.84)",  bgTop: "rgba(150,48,232,0.42)",  bgBase: "rgba(22,10,36,0.96)", tag: "#F3E8FF" },
+            { min: 45, c1: "#BE34D6", c2: "#EA94F7", c3: "#821899", glow: "rgba(190,52,214,0.84)",  bgTop: "rgba(190,52,214,0.42)",  bgBase: "rgba(28,10,34,0.96)", tag: "#FAE8FF" },
+            { min: 50, c1: "#D62EB0", c2: "#FA8CE2", c3: "#96157A", glow: "rgba(214,46,176,0.86)",  bgTop: "rgba(214,46,176,0.44)",  bgBase: "rgba(32,10,28,0.96)", tag: "#FCE7F3" },
+          ];
+          const numLvl = Math.max(1, Number(lvl) || 1);
+          gifterTierStyle = GIFTER_ANIM_TIERS[0];
+          for (const t of GIFTER_ANIM_TIERS) {
+            if (numLvl >= t.min) gifterTierStyle = t;
+          }
+          particleColors = [gifterTierStyle.c1, gifterTierStyle.c2, gifterTierStyle.c3, "#ffffff"];
         } else if (alert.action_type === "anim_fanclub_level") {
           theme = "theme-fanclub";
           icon = "💖";
           tag = "ФАН-КЛУБ";
-          subText = alert.caption || "новий рівень фан-клубу!";
+          subText = alert.caption || "";
           pillText = lvl ? `LVL ${lvl}` : "LEVEL UP!";
-          particleColors = ["#f472b6", "#ec4899", "#c084fc", "#ffffff"];
+          particleColors = ["#fdba74", "#fb923c", "#fed7aa", "#ffedd5"];
         }
 
         const card = document.createElement("div");
         card.className = `anim-card ${theme}`;
+        if (gifterTierStyle) {
+          card.style.setProperty("--g-c1", gifterTierStyle.c1);
+          card.style.setProperty("--g-c2", gifterTierStyle.c2);
+          card.style.setProperty("--g-c3", gifterTierStyle.c3);
+          card.style.setProperty("--g-glow", gifterTierStyle.glow);
+          card.style.setProperty("--g-bg-top", gifterTierStyle.bgTop);
+          card.style.setProperty("--g-bg-base", gifterTierStyle.bgBase);
+          card.style.setProperty("--g-tag", gifterTierStyle.tag);
+        }
 
         const shimmer = document.createElement("div");
         shimmer.className = "anim-shimmer";
@@ -364,23 +413,40 @@
 
         const emb = document.createElement("div");
         emb.className = "anim-emblem";
-        emb.textContent = icon;
+        if (avatarUrl) {
+          const avImg = document.createElement("img");
+          avImg.className = "anim-avatar";
+          avImg.referrerPolicy = "no-referrer";
+          avImg.src = avatarUrl;
+          avImg.alt = "";
+          avImg.onerror = () => {
+            emb.replaceChildren();
+            emb.textContent = icon;
+          };
+          emb.appendChild(avImg);
+        } else {
+          emb.textContent = icon;
+        }
         card.appendChild(emb);
 
-        const tagEl = document.createElement("div");
-        tagEl.className = "anim-tag";
-        tagEl.textContent = tag;
-        card.appendChild(tagEl);
+        if (tag) {
+          const tagEl = document.createElement("div");
+          tagEl.className = "anim-tag";
+          tagEl.textContent = tag;
+          card.appendChild(tagEl);
+        }
 
         const uEl = document.createElement("div");
         uEl.className = "anim-user";
         uEl.textContent = userName;
         card.appendChild(uEl);
 
-        const sEl = document.createElement("div");
-        sEl.className = "anim-sub";
-        sEl.textContent = subText;
-        card.appendChild(sEl);
+        if (subText) {
+          const sEl = document.createElement("div");
+          sEl.className = "anim-sub";
+          sEl.textContent = subText;
+          card.appendChild(sEl);
+        }
 
         if (pillText) {
           const pill = document.createElement("div");
@@ -497,7 +563,7 @@
 
     function handleIncomingAlert(alert) {
       if (!alert) return;
-      const targetMon = Number(alert.monitor_id || 1) === 2 ? 2 : 1;
+      const _tm = Number(alert.monitor_id || 1); const targetMon = (_tm >= 1 && _tm <= 4) ? _tm : 1;
       if (targetMon !== MY_MONITOR) return;
       queue.push(alert);
       playNext();
