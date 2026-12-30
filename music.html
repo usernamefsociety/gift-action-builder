@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="referrer" content="no-referrer" />
+  <title>GIFTTRIGGER — Музыкальный оверлей (Spotify)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      user-select: none;
+    }
+
+    /* Anchored to top edge */
+    .stage {
+      position: fixed;
+      inset: 0;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      pointer-events: none;
+    }
+
+    .scale-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      transform: scale(var(--m-scale, 1));
+      transform-origin: left top;
+      transition: opacity 320ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .scale-wrap.is-hidden {
+      opacity: 0;
+      transform: scale(calc(var(--m-scale, 1) * 0.96)) translateY(-8px);
+    }
+
+    /* Main minimalist container */
+    .music-card {
+      position: relative;
+      width: 300px;
+      border-radius: 13px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background 240ms ease, border-color 240ms ease, box-shadow 240ms ease;
+    }
+
+    /* Themes */
+    .theme-spotify .music-card {
+      background: rgba(12, 14, 17, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .theme-dark_violet .music-card {
+      background: rgba(16, 12, 26, 0.86);
+      border: 1px solid color-mix(in srgb, var(--m-accent, #8b5cf6) 28%, rgba(255, 255, 255, 0.07));
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .theme-glass .music-card {
+      background: rgba(16, 16, 22, 0.46);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .theme-minimal .music-card {
+      background: rgba(8, 8, 12, 0.56);
+      border: 1px solid transparent;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    /* Minimalist current track section */
+    .now-playing {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 11px 14px;
+      min-width: 0;
+    }
+
+    .cover-wrap {
+      position: relative;
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      flex: 0 0 auto;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cover-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cover-fallback {
+      width: 23px;
+      height: 23px;
+      color: var(--m-accent, #1db954);
+      opacity: 0.9;
+    }
+
+    .eq-overlay {
+      position: absolute;
+      right: 3px;
+      bottom: 3px;
+      display: flex;
+      align-items: flex-end;
+      gap: 1.5px;
+      height: 10px;
+      padding: 1.5px 2.5px;
+      border-radius: 3px;
+      background: rgba(0, 0, 0, 0.58);
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+    .is-playing .eq-overlay { opacity: 1; }
+    .eq-overlay span {
+      display: block;
+      width: 2px;
+      height: 3px;
+      border-radius: 1px;
+      background: var(--m-accent, #1db954);
+    }
+    .is-playing .eq-overlay span:nth-child(1) { animation: eqBar 0.68s ease-in-out infinite alternate; }
+    .is-playing .eq-overlay span:nth-child(2) { animation: eqBar 0.52s ease-in-out 0.14s infinite alternate; }
+    .is-playing .eq-overlay span:nth-child(3) { animation: eqBar 0.78s ease-in-out 0.24s infinite alternate; }
+    @keyframes eqBar {
+      0%   { height: 2px; opacity: 0.65; }
+      100% { height: 7px; opacity: 1; }
+    }
+
+    .meta {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .row-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex: 0 0 auto;
+      background: #71717a;
+      transition: background 200ms ease, box-shadow 200ms ease;
+    }
+    .is-playing .status-dot {
+      background: var(--m-accent, #1db954);
+      box-shadow: 0 0 6px color-mix(in srgb, var(--m-accent, #1db954) 75%, transparent);
+    }
+
+    .marquee-box {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      position: relative;
+    }
+    .marquee-inner {
+      display: inline-block;
+      will-change: transform;
+    }
+    .marquee-box.is-scrolling .marquee-inner {
+      animation: marqueeSlide var(--mq-dur, 10s) linear infinite;
+    }
+    @keyframes marqueeSlide {
+      0%, 16%   { transform: translateX(0); }
+      72%, 86%  { transform: translateX(calc(-1 * var(--mq-dist, 0px))); }
+      100%      { transform: translateX(0); }
+    }
+
+    .track-title {
+      font-family: "Montserrat", "Inter", sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.24;
+    }
+    .track-title.idle {
+      color: #d4d4d8;
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+
+    .track-artist {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #b4b4bc;
+      line-height: 1.22;
+    }
+
+    .time-compact {
+      flex: 0 0 auto;
+      font-size: 10px;
+      font-weight: 600;
+      color: #9ca3af;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+    }
+    .time-compact.hidden { display: none; }
+
+    .req-chip {
+      flex: 0 0 auto;
+      max-width: 96px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--m-accent, #1db954) 16%, rgba(255, 255, 255, 0.05));
+      color: #e4e4e7;
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.35;
+    }
+    .req-chip:empty { display: none; }
+
+    /* Hairline integrated progress bar */
+    .bar-bg {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+    .bar-bg.hidden { display: none; }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--m-accent, #1db954);
+      transition: width 240ms linear;
+    }
+
+    /* Queue section: up to 10 upcoming added songs */
+    .queue-section {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 7px 0 8px;
+    }
+    .queue-section.hidden { display: none; }
+
+    .queue-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 11px 5px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #8f8f99;
+    }
+
+    .queue-count {
+      font-variant-numeric: tabular-nums;
+      color: var(--m-accent, #1db954);
+      letter-spacing: 0.03em;
+    }
+
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .queue-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4.5px 11px;
+      min-width: 0;
+      line-height: 1.38;
+    }
+    .queue-row:nth-child(even) {
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .q-idx {
+      flex: 0 0 14px;
+      text-align: right;
+      font-size: 10px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--m-accent, #1db954);
+      opacity: 0.88;
+    }
+
+    .q-track {
+      flex: 1 1 auto;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 11px;
+    }
+    .q-title {
+      font-weight: 600;
+      color: #f4f4f5;
+    }
+    .q-sep,
+    .q-artist {
+      font-weight: 400;
+      color: #a1a1aa;
+    }
+
+    .q-user {
+      flex: 0 0 auto;
+      max-width: 72px;
+      font-size: 9.5px;
+      font-weight: 500;
+      color: #8e8e98;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .queue-more {
+      padding: 4px 11px 2px;
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #71717a;
+      text-align: right;
+    }
+    .queue-more.hidden { display: none; }
+
+    /* Toast notification placed below card so top-anchored player never jumps */
+    .toast {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      max-width: 300px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(14, 14, 18, 0.90);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+      color: #f4f4f5;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.25;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+      transition: opacity 220ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .toast.type-added {
+      border-color: color-mix(in srgb, var(--m-accent, #1db954) 55%, transparent);
+    }
+    .toast.type-skipped {
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+    .toast.type-error {
+      border-color: rgba(248, 113, 113, 0.55);
+    }
+    .toast-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex: 0 0 auto;
+      background: var(--m-accent, #1db954);
+    }
+    .toast.type-skipped .toast-dot { background: #fbbf24; }
+    .toast.type-error .toast-dot { background: #f87171; }
+    .toast-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body class="theme-spotify is-paused">
+  <div class="stage">
+    <div class="scale-wrap" id="scaleWrap">
+      <div class="music-card" id="musicCard">
+        <div class="now-playing">
+          <div class="cover-wrap" id="coverWrap">
+            <svg class="cover-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13"></path>
+              <circle cx="6" cy="18" r="3"></circle>
+              <circle cx="18" cy="16" r="3"></circle>
+            </svg>
+            <div class="eq-overlay" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <div class="meta">
+            <div class="row-line">
+              <div class="title-group">
+                <span class="status-dot" aria-hidden="true"></span>
+                <div class="marquee-box" id="titleBox">
+                  <span class="marquee-inner track-title idle" id="trackTitle">Ничего не играет</span>
+                </div>
+              </div>
+              <span class="time-compact hidden" id="timeCompact">0:00 / 0:00</span>
+            </div>
+
+            <div class="row-line">
+              <div class="marquee-box" id="artistBox">
+                <span class="marquee-inner track-artist" id="trackArtist">Заказать: !play название</span>
+              </div>
+              <span class="req-chip" id="reqChip"></span>
+            </div>
+          </div>
+
+          <div class="bar-bg hidden" id="progressBar"><div class="bar-fill" id="barFill"></div></div>
+        </div>
+
+        <div class="queue-section hidden" id="queueSection">
+          <div class="queue-header">
+            <span id="queueHeaderLabel">Далее в очереди</span>
+            <span class="queue-count" id="queueCount">0</span>
+          </div>
+          <div class="queue-list" id="queueList"></div>
+          <div class="queue-more hidden" id="queueMore"></div>
+        </div>
+      </div>
+
+      <div class="toast" id="toastEl">
+        <span class="toast-dot"></span>
+        <span class="toast-text" id="toastText"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MAX_VISIBLE_QUEUE = 10;
+    const params = new URLSearchParams(location.search);
+    const PUB_KEY = (params.get("k") || "").trim();
+    const DEFAULT_LOCAL_PORT = Number(params.get("port") || 8765);
+    const isFileProto = location.protocol === "file:";
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const wsHost = isFileProto ? `127.0.0.1:${DEFAULT_LOCAL_PORT}` : location.host;
+    const WS_URL = `${proto}//${wsHost}/ws`;
+    const SUPA_WS = "wss://hvqkbolnglbdoikpekzk.supabase.co/realtime/v1/websocket?apikey=sb_publishable_M0-FACaE7WkYDawB1FHGpg_IvkDkDhN&vsn=1.0.0";
+
+    const scaleWrap = document.getElementById("scaleWrap");
+    const toastEl = document.getElementById("toastEl");
+    const toastText = document.getElementById("toastText");
+    const coverWrap = document.getElementById("coverWrap");
+    const titleBox = document.getElementById("titleBox");
+    const trackTitle = document.getElementById("trackTitle");
+    const artistBox = document.getElementById("artistBox");
+    const trackArtist = document.getElementById("trackArtist");
+    const timeCompact = document.getElementById("timeCompact");
+    const reqChip = document.getElementById("reqChip");
+    const progressBar = document.getElementById("progressBar");
+    const barFill = document.getElementById("barFill");
+    const queueSection = document.getElementById("queueSection");
+    const queueHeaderLabel = document.getElementById("queueHeaderLabel");
+    const queueCount = document.getElementById("queueCount");
+    const queueList = document.getElementById("queueList");
+    const queueMore = document.getElementById("queueMore");
+
+    const I18N = {
+      UA: {
+        idleTitle: "Нічого не грає",
+        orderPrefix: "Замовити",
+        songPlaceholder: "назву",
+        queueHeader: "Далі в черзі",
+        queueMore: (n) => `і ще ${n} у черзі`,
+        fallbackTrack: "Трек",
+        toast: {
+          added: (u, l) => `@${u} додав(ла): ${l}`,
+          added_next: (u, l) => `@${u} додав(ла) наступною: ${l}`,
+          started: (u, l) => `@${u} увімкнув(ла): ${l}`,
+          skipped: (u) => `@${u} пропустив(ла) трек`,
+          skipped_to: (u, l) => `@${u} пропустив(ла) → ${l}`,
+          queue_full: (_u, _l, e) => `Черга замовлень заповнена (${e})`,
+          not_found: (_u, _l, e) => `Трек не знайдено: ${e}`,
+          err_premium: () => "Потрібен Spotify Premium для керування",
+          err_no_device: () => "Відкрийте Spotify на ПК і запустіть трек",
+          err_rate_limit: () => "Забагато запитів до Spotify (зачекайте)",
+          err_generic: (_u, _l, e) => `Помилка Spotify (${e})`,
+        },
+      },
+      RU: {
+        idleTitle: "Ничего не играет",
+        orderPrefix: "Заказать",
+        songPlaceholder: "название",
+        queueHeader: "Далее в очереди",
+        queueMore: (n) => `и ещё ${n} в очереди`,
+        fallbackTrack: "Трек",
+        toast: {
+          added: (u, l) => `@${u} добавил(а): ${l}`,
+          added_next: (u, l) => `@${u} добавил(а) следующей: ${l}`,
+          started: (u, l) => `@${u} включил(а): ${l}`,
+          skipped: (u) => `@${u} пропустил(а) трек`,
+          skipped_to: (u, l) => `@${u} пропустил(а) → ${l}`,
+          queue_full: (_u, _l, e) => `Очередь заказов заполнена (${e})`,
+          not_found: (_u, _l, e) => `Трек не найден: ${e}`,
+          err_premium: () => "Нужен Spotify Premium для управления треками",
+          err_no_device: () => "Откройте Spotify на ПК и запустите трек",
+          err_rate_limit: () => "Слишком много запросов к Spotify (подождите)",
+          err_generic: (_u, _l, e) => `Ошибка Spotify (${e})`,
+        },
+      },
+      EN: {
+        idleTitle: "Nothing playing",
+        orderPrefix: "Request",
+        songPlaceholder: "song name",
+        queueHeader: "Up next",
+        queueMore: (n) => `+${n} more in queue`,
+        fallbackTrack: "Track",
+        toast: {
+          added: (u, l) => `@${u} added: ${l}`,
+          added_next: (u, l) => `@${u} queued next: ${l}`,
+          started: (u, l) => `@${u} started: ${l}`,
+          skipped: (u) => `@${u} skipped track`,
+          skipped_to: (u, l) => `@${u} skipped → ${l}`,
+          queue_full: (_u, _l, e) => `Request queue is full (${e})`,
+          not_found: (_u, _l, e) => `Track not found: ${e}`,
+          err_premium: () => "Spotify Premium required for controls",
+          err_no_device: () => "Open Spotify on PC and start a track",
+          err_rate_limit: () => "Too many Spotify requests (please wait)",
+          err_generic: (_u, _l, e) => `Spotify error (${e})`,
+        },
+      },
+    };
+
+    const URL_LANG = (params.get("lang") || "").trim().toUpperCase();
+    function getLangCode() {
+      const cand = (URL_LANG || String(curStyle.overlay_lang || "RU")).toUpperCase();
+      return I18N[cand] ? cand : "RU";
+    }
+    function getDict() {
+      return I18N[getLangCode()] || I18N.RU;
+    }
+    function formatToastText(action) {
+      if (!action) return "";
+      const dict = getDict();
+      const k = String(action.kind || "").trim();
+      if (k && dict.toast && typeof dict.toast[k] === "function") {
+        return dict.toast[k](String(action.user || ""), String(action.label || ""), String(action.extra || ""));
+      }
+      return String(action.text || "");
+    }
+
+    let curStyle = {
+      theme: "spotify",
+      accent_color: "#1db954",
+      overlay_lang: "RU",
+      cmd_play: "!play",
+      show_progress: true,
+      show_requester: true,
+      show_next_track: true,
+      hide_when_paused: false,
+      scale: 100,
+    };
+
+    let curState = {
+      has_track: false,
+      is_playing: false,
+      name: "",
+      artist: "",
+      image: "",
+      progress_ms: 0,
+      duration_ms: 0,
+      timestamp_ms: Date.now(),
+      requested_by: "",
+      queue: [],
+      queue_total: 0,
+    };
+
+    let lastCoverUrl = "";
+    let lastToastId = "";
+    let toastTimer = null;
+    let lastTrackKey = "";
+    let lastQueueKey = "";
+
+    function fmtMs(ms) {
+      const totalSec = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function applyStyle(st) {
+      if (!st || typeof st !== "object") return;
+      curStyle = { ...curStyle, ...st };
+      const themes = ["spotify", "dark_violet", "glass", "minimal"];
+      const theme = themes.includes(curStyle.theme) ? curStyle.theme : "spotify";
+      for (const t of themes) document.body.classList.remove(`theme-${t}`);
+      document.body.classList.add(`theme-${theme}`);
+
+      const accent = /^#[0-9a-fA-F]{6}$/.test(String(curStyle.accent_color || ""))
+        ? curStyle.accent_color
+        : (theme === "dark_violet" ? "#8b5cf6" : "#1db954");
+      document.documentElement.style.setProperty("--m-accent", accent);
+
+      const scaleVal = Math.max(0.5, Math.min(2.0, (Number(curStyle.scale) || 100) / 100));
+      document.documentElement.style.setProperty("--m-scale", String(scaleVal));
+
+      applyLanguageTexts();
+      updateProgressVisibility();
+      updateVisibility();
+      updateRequesterAndQueue(true);
+    }
+
+    function applyLanguageTexts() {
+      const dict = getDict();
+      if (queueHeaderLabel) queueHeaderLabel.textContent = dict.queueHeader;
+      if (!curState.has_track || !curState.name) {
+        trackTitle.textContent = dict.idleTitle;
+        const cmdWord = String(curStyle.cmd_play || "!play").split(",")[0].trim() || "!play";
+        trackArtist.textContent = `${dict.orderPrefix}: ${cmdWord} ${dict.songPlaceholder}`;
+      }
+    }
+
+    function updateProgressVisibility() {
+      const show = Boolean(curStyle.show_progress && curState.has_track && curState.duration_ms);
+      progressBar.classList.toggle("hidden", !show);
+      timeCompact.classList.toggle("hidden", !show);
+    }
+
+    function updateVisibility() {
+      const shouldHide = Boolean(curStyle.hide_when_paused) && (!curState.has_track || !curState.is_playing);
+      scaleWrap.classList.toggle("is-hidden", shouldHide);
+    }
+
+    function checkMarquee(box, inner) {
+      box.classList.remove("is-scrolling");
+      inner.style.removeProperty("--mq-dist");
+      inner.style.removeProperty("--mq-dur");
+      requestAnimationFrame(() => {
+        const diff = inner.scrollWidth - box.clientWidth;
+        if (diff > 6) {
+          inner.style.setProperty("--mq-dist", `${diff + 12}px`);
+          const dur = Math.max(6, Math.min(22, (diff + 48) / 26));
+          inner.style.setProperty("--mq-dur", `${dur.toFixed(1)}s`);
+          box.classList.add("is-scrolling");
+        }
+      });
+    }
+
+    function setCover(url) {
+      const clean = String(url || "").trim();
+      if (clean === lastCoverUrl) return;
+      lastCoverUrl = clean;
+      const eq = coverWrap.querySelector(".eq-overlay");
+      const oldImg = coverWrap.querySelector("img");
+      const fb = coverWrap.querySelector(".cover-fallback");
+      if (oldImg) oldImg.remove();
+      if (clean) {
+        const img = document.createElement("img");
+        img.referrerPolicy = "no-referrer";
+        img.src = clean;
+        img.alt = "";
+        img.onerror = () => {
+          img.remove();
+          if (fb) fb.style.display = "block";
+        };
+        img.onload = () => {
+          if (fb) fb.style.display = "none";
+        };
+        coverWrap.insertBefore(img, eq);
+      } else {
+        if (fb) fb.style.display = "block";
+      }
+    }
+
+    function showToast(action) {
+      if (!action || !action.id) return;
+      const txt = formatToastText(action);
+      if (!txt) return;
+      if (action.id === lastToastId) return;
+      const tsMs = (Number(action.ts) || 0) * 1000;
+      if (tsMs > 0 && (Date.now() - tsMs) > 12000) {
+        lastToastId = action.id;
+        return;
+      }
+      lastToastId = action.id;
+      toastEl.classList.remove("type-added", "type-skipped", "type-error");
+      const tp = action.type === "skipped" ? "type-skipped" : (action.type === "error" ? "type-error" : "type-added");
+      toastEl.classList.add(tp);
+      toastText.textContent = txt;
+      toastEl.classList.add("visible");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("visible");
+        toastTimer = null;
+      }, 4500);
+    }
+
+    function updateRequesterAndQueue(forceRebuild = false) {
+      const req = String(curState.requested_by || "").trim();
+      reqChip.textContent = (curStyle.show_requester && req) ? `🎧 ${req}` : "";
+
+      const allQ = Array.isArray(curState.queue) ? curState.queue : [];
+      const visible = allQ.slice(0, MAX_VISIBLE_QUEUE);
+      const totalQ = Math.max(allQ.length, Number(curState.queue_total) || allQ.length);
+
+      if (!curStyle.show_next_track || visible.length === 0) {
+        queueSection.classList.add("hidden");
+        lastQueueKey = "";
+        return;
+      }
+
+      const dict = getDict();
+      const qKey = `${getLangCode()}|${curStyle.show_requester ? 1 : 0}|${totalQ}|` +
+        visible.map((it) => `${it.uri || ""}|${it.name || ""}|${it.artist || ""}|${it.requested_by || ""}`).join(";;");
+
+      if (!forceRebuild && qKey === lastQueueKey) {
+        queueSection.classList.remove("hidden");
+        return;
+      }
+      lastQueueKey = qKey;
+
+      queueCount.textContent = totalQ > visible.length ? `${visible.length} / ${totalQ}` : String(totalQ);
+      queueList.replaceChildren();
+
+      visible.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "queue-row";
+
+        const num = document.createElement("span");
+        num.className = "q-idx";
+        num.textContent = String(idx + 1);
+        row.appendChild(num);
+
+        const trackWrap = document.createElement("span");
+        trackWrap.className = "q-track";
+
+        const tSpan = document.createElement("span");
+        tSpan.className = "q-title";
+        tSpan.textContent = String(item.name || dict.fallbackTrack);
+        trackWrap.appendChild(tSpan);
+
+        if (item.artist) {
+          const sep = document.createElement("span");
+          sep.className = "q-sep";
+          sep.textContent = " — ";
+          trackWrap.appendChild(sep);
+
+          const aSpan = document.createElement("span");
+          aSpan.className = "q-artist";
+          aSpan.textContent = String(item.artist);
+          trackWrap.appendChild(aSpan);
+        }
+        row.appendChild(trackWrap);
+
+        if (curStyle.show_requester && item.requested_by) {
+          const uSpan = document.createElement("span");
+          uSpan.className = "q-user";
+          uSpan.textContent = String(item.requested_by);
+          row.appendChild(uSpan);
+        }
+
+        queueList.appendChild(row);
+      });
+
+      const extra = totalQ - visible.length;
+      if (extra > 0) {
+        queueMore.textContent = dict.queueMore(extra);
+        queueMore.classList.remove("hidden");
+      } else {
+        queueMore.textContent = "";
+        queueMore.classList.add("hidden");
+      }
+
+      queueSection.classList.remove("hidden");
+    }
+
+    function applyState(st) {
+      if (!st || typeof st !== "object") return;
+      curState = {
+        ...curState,
+        ...st,
+        timestamp_ms: Number(st.timestamp_ms) || Date.now(),
+      };
+
+      const isPlaying = Boolean(curState.is_playing && curState.has_track);
+      document.body.classList.toggle("is-playing", isPlaying);
+      document.body.classList.toggle("is-paused", !isPlaying);
+
+      if (curState.has_track && curState.name) {
+        trackTitle.classList.remove("idle");
+        trackTitle.textContent = String(curState.name);
+        trackArtist.textContent = String(curState.artist || "");
+        setCover(curState.image || "");
+      } else {
+        trackTitle.classList.add("idle");
+        applyLanguageTexts();
+        setCover("");
+      }
+
+      updateProgressVisibility();
+      updateRequesterAndQueue(false);
+      updateVisibility();
+
+      const trackKey = `${curState.name}|${curState.artist}|${curState.requested_by || ""}|${curStyle.show_progress ? 1 : 0}`;
+      if (trackKey !== lastTrackKey) {
+        lastTrackKey = trackKey;
+        checkMarquee(titleBox, trackTitle);
+        checkMarquee(artistBox, trackArtist);
+      }
+
+      if (curState.last_action) showToast(curState.last_action);
+      tickProgress();
+    }
+
+    function tickProgress() {
+      if (!curState.has_track || !curState.duration_ms) {
+        barFill.style.width = "0%";
+        timeCompact.textContent = "0:00 / 0:00";
+        return;
+      }
+      const dur = Math.max(1000, Number(curState.duration_ms) || 1000);
+      const elapsed = curState.is_playing ? Math.max(0, Date.now() - curState.timestamp_ms) : 0;
+      const pos = Math.min(dur, Math.max(0, (Number(curState.progress_ms) || 0) + elapsed));
+      const pct = Math.min(100, Math.max(0, (pos / dur) * 100));
+      barFill.style.width = `${pct.toFixed(2)}%`;
+      timeCompact.textContent = `${fmtMs(pos)} / ${fmtMs(dur)}`;
+    }
+
+    setInterval(tickProgress, 250);
+
+    function handlePayload(d) {
+      if (!d || typeof d !== "object") return;
+      if (d.music_style) applyStyle(d.music_style);
+      if (d.music_state) applyState(d.music_state);
+    }
+
+    function connectLocal() {
+      const ws = new WebSocket(WS_URL);
+      ws.onmessage = (ev) => {
+        try {
+          handlePayload(JSON.parse(ev.data));
+        } catch (_) {}
+      };
+      ws.onclose = () => setTimeout(connectLocal, 2000);
+      ws.onerror = () => ws.close();
+    }
+
+    function connectSupabase(key) {
+      const topic = `realtime:like-studio:${key}`;
+      let ws = null;
+      let hb = 0;
+      let ref = 1;
+      function open() {
+        ws = new WebSocket(SUPA_WS);
+        ws.onopen = () => {
+          ws.send(JSON.stringify({
+            topic,
+            event: "phx_join",
+            payload: { config: { broadcast: { self: false } } },
+            ref: String(ref++),
+          }));
+          setTimeout(() => {
+            if (ws && ws.readyState === 1) {
+              ws.send(JSON.stringify({
+                topic,
+                event: "broadcast",
+                payload: { type: "broadcast", event: "sync_req", payload: {} },
+                ref: String(ref++),
+              }));
+            }
+          }, 350);
+          clearInterval(hb);
+          hb = setInterval(() => {
+            if (ws && ws.readyState === 1) {
+              ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(ref++) }));
+            }
+          }, 25000);
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.event === "broadcast" && msg.payload) {
+              const evName = msg.payload.event;
+              const p = msg.payload.payload || {};
+              if (evName === "state" || evName === "music_state") {
+                handlePayload(p);
+              }
+            }
+          } catch (_) {}
+        };
+        ws.onclose = () => { clearInterval(hb); setTimeout(open, 2200); };
+        ws.onerror = () => ws && ws.close();
+      }
+      open();
+    }
+
+    applyLanguageTexts();
+    if (PUB_KEY) connectSupabase(PUB_KEY);
+    else connectLocal();
+  </script>
+</body>
+</html>

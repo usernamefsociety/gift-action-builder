@@ -627,9 +627,9 @@ body.overlay .ticker.rotator-host .rotator-stage .tile.graphic-tile.neon-tile .p
 
     function playSpinSound(volPct) {
       applyAudioVol(volPct);
-      if (!spinAudio) return { duration: SPIN_AUDIO_FALLBACK_DURATION, finished: Promise.resolve() };
+      const duration = (spinAudio && Number.isFinite(spinAudio.duration) && spinAudio.duration > 0) ? spinAudio.duration : SPIN_AUDIO_FALLBACK_DURATION;
+      if (Number(volPct ?? 100) <= 0 || !spinAudio) return { duration, finished: Promise.resolve() };
       try { spinAudio.pause(); spinAudio.currentTime = 0; } catch (_) {}
-      const duration = Number.isFinite(spinAudio.duration) && spinAudio.duration > 0 ? spinAudio.duration : SPIN_AUDIO_FALLBACK_DURATION;
       let settled = false, resolveFinished;
       const finished = new Promise((resolve) => { resolveFinished = resolve; });
       const finish = () => {
@@ -649,6 +649,7 @@ body.overlay .ticker.rotator-host .rotator-stage .tile.graphic-tile.neon-tile .p
 
     function playWinnerSound(winnerChance, volPct) {
       applyAudioVol(volPct);
+      if (Number(volPct ?? 100) <= 0) return;
       const audio = Number(winnerChance) < 10 ? rareWinnerAudio : winnerAudio;
       if (!audio) return;
       try {
@@ -855,7 +856,8 @@ body.overlay .ticker.rotator-host .rotator-stage .tile.graphic-tile.neon-tile .p
       try {
         const st = spinData.set_overlay_style || {};
         const cfg = spinData.config || (IS_PREVIEW && draftCfg ? draftCfg : baseCfg) || {};
-        const vol = Number(cfg.sound_volume ?? 100);
+        const shouldPlayAudio = !IS_PREVIEW || Boolean(spinData.test_only);
+        const vol = shouldPlayAudio ? Number(cfg.sound_volume ?? 100) : 0;
         const winnerChance = Number(spinData.winner_chance ?? 50);
         const cw = Number(st.panel_width || 150);
         const ch = Number(st.panel_height || 126);
