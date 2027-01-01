@@ -668,7 +668,9 @@
     function createTile(rule, st, idx) {
       const cstyle = st.card_style || "graphic";
       const isGraphic = cstyle !== "standard";
-      const useImageMode = Boolean(st.image_mode) && Boolean(rule.card_image_path || rule.card_image_data);
+      const _cachedImg = (typeof cardImageCache !== "undefined" && rule.id) ? (cardImageCache[String(rule.id)] || "") : "";
+      const _effCardImgData = rule.card_image_data || _cachedImg;
+      const useImageMode = Boolean(st.image_mode) && Boolean(rule.card_image_path || _effCardImgData);
       const showGiftIcon = !useImageMode || (st.show_gift_icon !== false);
 
       const tile = document.createElement("div");
@@ -705,7 +707,7 @@
       // Optional uploaded action artwork (Image Mode)
       if (useImageMode) {
         const isPublic = Boolean((new URLSearchParams(location.search).get("k") || "").trim());
-        const dataSrc = String(rule.card_image_data || "").trim();
+        const dataSrc = String(_effCardImgData || "").trim();
         const localSrc = `/rule_image/${encodeURIComponent(rule.id)}?v=${Date.now()}`;
         const primaryImgSrc = isPublic ? (dataSrc || localSrc) : (localSrc || dataSrc);
         if (primaryImgSrc) {
@@ -994,8 +996,20 @@
       renderSet(eff);
     }
 
+    const cardImageCache = {};
     function handleState(data) {
       if (!data) return;
+      if (data.event === "card_images" && data.images && typeof data.images === "object") {
+        let changed = false;
+        for (const [k, v] of Object.entries(data.images)) {
+          if (k && v && cardImageCache[k] !== v) {
+            cardImageCache[k] = v;
+            changed = true;
+          }
+        }
+        if (changed && lastBaseSet) renderEffective();
+        return;
+      }
       if (data.event === "set_preview") {
         if (!IS_PREVIEW) return;
         if (String(data.set_id || "") !== SET_ID) return;
@@ -1037,7 +1051,7 @@
             const msg = JSON.parse(ev.data);
             if (msg.event === "broadcast" && msg.payload) {
               const p = msg.payload.payload || {};
-              if (msg.payload.event === "state") onMsg(p);
+              if (msg.payload.event === "state" || msg.payload.event === "card_images") onMsg(p);
             }
           } catch (_) {}
         };
